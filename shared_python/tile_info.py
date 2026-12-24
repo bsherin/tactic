@@ -59,7 +59,7 @@ class TileInfo:
         for tile_id in tile_ids:
             tname = self.get_param(tile_id, "tile_name")
             if tname == tile_name:
-                return tname
+                return tile_id
         return None
 
     def set_reload_dict(self, tile_id: str, reload_dict: dict):

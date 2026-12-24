@@ -526,9 +526,10 @@ class mainWindow(MongoAccess, StateTasksMixin, LoadSaveTasksMixin, TileCreationT
         tile_info = sess.tile_info
         collection_info = sess.collection_info
         if tile_id is None:
-            other_tile_names = tile_info.tile_ids
+            my_name = None
         else:
-            other_tile_names = self.get_other_tile_names(tile_id, tile_info)
+            my_name = tile_info.get_param(tile_id, "tile_name")
+        other_tile_names = self.get_other_tile_names(my_name, tile_info)
         form_info = {"current_header_list": self.current_header_list(sid),
                      "pipe_dict": sess.pipe_dict,
                      "doc_names": collection_info.doc_names,
@@ -540,11 +541,11 @@ class mainWindow(MongoAccess, StateTasksMixin, LoadSaveTasksMixin, TileCreationT
         return form_info
 
     @staticmethod
-    def get_other_tile_names(tile_id, tile_info):
+    def get_other_tile_names(my_name, tile_info):
         other_tile_names = []
-        for n, tid in enumerate(tile_info.tile_names):
-            if not tid == tile_id:
-                other_tile_names.append(n)
+        for tile_name in tile_info.tile_names:
+            if my_name != tile_name:
+                other_tile_names.append(tile_name)
         return other_tile_names
 
     def display_matching_rows_applying_filter(self, sid, filter_function, document_name=None):
