@@ -34,8 +34,15 @@ while :; do
       break
       ;;
   esac
-  shift``
+  shift
 done
+
+# Local development needs RabbitMQ and Redis instead of EC2 logging.
+case "${env_file##*/}" in
+  develop.env|develop_debug.env|production_local.env)
+    extra_docker_compose="docker-compose.local.yml"
+    ;;
+esac
 
 if [ $up_only == "False" ] ; then
   echo "*** removing tactic containers ***"
@@ -52,4 +59,4 @@ if [ $up_only == "False" ] ; then
   fi
 
 fi
-docker compose --env-file $env_file -f docker-compose.yml -f $extra_docker_compose --profile $profile up --detach
+docker compose --env-file "$env_file" -f docker-compose.yml -f "$extra_docker_compose" --profile "$profile" up --detach
