@@ -45,9 +45,14 @@ tactic_image_names = ["bsherin/tactic-tile", "bsherin/tactic-main",
                       "bsherin/tactic-log-streamer", "bsherin/tactic-assistant",
                       ]
 
-USE_ARM64 = get_ssm_parameter("USE_ARM64", default="False").lower() == "true"
+# Local workers must use the same architecture as the Compose tile image.
+image_suffix = os.getenv("IMG_SUFFIX") if not on_aws else None
+if image_suffix in ("arm64", "x86"):
+    USE_ARM64 = image_suffix == "arm64"
+else:
+    USE_ARM64 = get_ssm_parameter("USE_ARM64", default="False").lower() == "true"
 
-log.debug("got use_arm64", use_army64=USE_ARM64)
+log.debug("got use_arm64", use_arm64=USE_ARM64)
 
 cli = docker.DockerClient(base_url='unix://var/run/docker.sock')
 

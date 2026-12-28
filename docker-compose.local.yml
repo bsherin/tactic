@@ -1,6 +1,7 @@
 services:
   tactic_host1:
     environment:
+      - IMG_SUFFIX=${IMG_SUFFIX}
       - MY_ID=host5000
       - MYPORT=5000
       - USE_DEVELOPMENT_BUNDLES=${USE_DEVELOPMENT_BUNDLES}
