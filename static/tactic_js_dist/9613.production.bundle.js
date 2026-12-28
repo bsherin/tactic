@@ -1,1 +1,1 @@
-"use strict";(self.webpackChunktactic=self.webpackChunktactic||[]).push([[1994,9613],{71994:(c,t,e)=>{e.r(t)}}]);
+"use strict";(self.webpackChunktactic=self.webpackChunktactic||[]).push([[1994,9613],{1994:(c,t,e)=>{e.r(t)}}]);
