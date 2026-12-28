@@ -13,7 +13,7 @@ from document_object import DetachedTacticCollection
 import threading
 from qworker_alt import stop_thread
 from qworker_alt import add_qw_pika_connection, simple_uid, close_connection
-from widgets import is_html_table_class
+from widgets import current_output, is_html_table_class
 from aws_helpers import get_ssm_parameter
 allow_heavy_saves = get_ssm_parameter("ALLOW_HEAVY_SAVES","false").lower() == "true"
 
@@ -32,10 +32,16 @@ Tiles = None
 Pipes = None
 
 def display(txt):
+    output = current_output()
+    if output is not None:
+        return output.append_display_data(txt)
     sys.stdout.overwrite(txt)
     return
 
 def display_html(html):
+    output = current_output()
+    if output is not None:
+        return output.append_html(html)
     Tile.widget("html", {"value": html}).show()
     sys.stdout.counter += 1
 

@@ -148,7 +148,7 @@ function OpenOmnibar(props) {
       onKeyDown: handleKeyDown,
       onKeyUp: handleKeyUp
     } : {};
-    return /*#__PURE__*/_react.default.createElement(_core.Overlay, {
+    return /*#__PURE__*/_react.default.createElement(_core.Overlay2, {
       hasBackdrop: true,
       isOpen: props.showOmnibar,
       className: _select.Classes.OMNIBAR_OVERLAY,
@@ -158,8 +158,9 @@ function OpenOmnibar(props) {
     }, handlers), /*#__PURE__*/_react.default.createElement(_core.InputGroup, {
       autoFocus: true,
       size: "large",
-      leftIcon: "cube",
-      placeholder: "Search resources...",
+      leftIcon: "globe",
+      intent: "primary",
+      placeholder: "Search everything...",
       onChange: listProps.handleQueryChange,
       value: listProps.query
     }), listProps.itemList));

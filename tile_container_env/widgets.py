@@ -1,4 +1,7 @@
 import uuid
+import threading
+import traceback
+from functools import wraps
 import io
 import copy
 import sys
@@ -378,6 +381,120 @@ class JavascriptWidget(Widget):
         super().set(widget_data)
 
 
+class _OutputStream:
+    def __init__(self, widget, channel, original):
+        self.widget = widget
+        self.channel = channel
+        self.original = original
+        self.thread = threading.get_ident()
+
+    def __getattr__(self, name):
+        return getattr(self.original, name)
+
+    def write(self, text):
+        if threading.get_ident() != self.thread:
+            return self.original.write(text)
+        self.widget._append(self.channel, text)
+        return len(text)
+
+
+def current_output():
+    stream = sys.stdout
+    if isinstance(stream, _OutputStream) and stream.thread == threading.get_ident():
+        return stream.widget
+    return None
+
+
+class OutputWidget(Widget):
+    """Collect text and trusted rich output, publishing once per capture block."""
+    widget_kind = "output"
+    defaults = {"style": None, "to_render": False}
+
+    def initialize(self, wdata):
+        super().initialize(self.preprocess_widget_data({"value": None, **wdata}))
+        self._clear_pending = False
+        self._captures = []
+
+    def preprocess_widget_data(self, data):
+        if "value" not in data:
+            return data
+        value = data["value"]
+        if value is None:
+            return {**data, "value": []}
+        if isinstance(value, str):
+            return {**data, "value": [{"kind": "stdout", "text": value}]}
+        if not isinstance(value, list) or not all(
+            isinstance(entry, dict) and entry.get("kind") in ("stdout", "stderr", "html")
+            and isinstance(entry.get("text"), str) for entry in value
+        ):
+            raise TypeError("Output value must be text or a list of output entries")
+        return data
+
+    def _publish(self):
+        if not self._captures and not (self.runner_type == "console" and self.runner_id is None):
+            self.set({"value": self._value})
+
+    def clear_output(self, wait=False):
+        self._clear_pending = wait
+        if not wait:
+            self._value = []
+            self._publish()
+
+    def _append(self, kind, text):
+        text = str(text)
+        if not text:
+            return
+        entries = [] if self._clear_pending else self._value
+        self._clear_pending = False
+        if kind != "html" and entries and entries[-1]["kind"] == kind:
+            text = entries[-1]["text"] + text
+            entries = entries[:-1]
+        self._value = entries + [{"kind": kind, "text": text}]
+        self._publish()
+
+    def append_stdout(self, text):
+        self._append("stdout", text)
+
+    def append_stderr(self, text):
+        self._append("stderr", text)
+
+    def append_html(self, html):
+        """Render trusted HTML using the same convention as the html widget."""
+        self._append("html", html)
+
+    def append_display_data(self, obj):
+        renderer = getattr(obj, "_repr_html_", None)
+        html = renderer() if callable(renderer) else None
+        if html is None:
+            self.append_stdout(str(obj) + "\n")
+        else:
+            self.append_html(html)
+
+    def __enter__(self):
+        self._captures.append((sys.stdout, sys.stderr))
+        sys.stdout = _OutputStream(self, "stdout", sys.stdout)
+        sys.stderr = _OutputStream(self, "stderr", sys.stderr)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        sys.stdout, sys.stderr = self._captures.pop()
+        if exc is not None:
+            self.append_stderr("".join(traceback.format_exception(exc_type, exc, tb)))
+        else:
+            self._publish()
+
+    def capture(self, clear_output=False, wait=False):
+        def decorate(func):
+            @wraps(func)
+            def captured(*args, **kwargs):
+                with self:
+                    if clear_output:
+                        self.clear_output(wait=wait)
+                    return func(*args, **kwargs)
+            return captured
+        return decorate
+
+
 class RawHtmlWidget(Widget):
     widget_kind = "rawHtml"
     extra_fields = ["style", "to_render"]
@@ -598,6 +715,7 @@ kind_dict = {
     "slider": SliderWidget,
     "progressBar": ProgressBarWidget,
     "text": TextWidget,
+    "output": OutputWidget,
     "html": RawHtmlWidget,
     "iframe": IframeWidget,
     "javascript": JavascriptWidget,

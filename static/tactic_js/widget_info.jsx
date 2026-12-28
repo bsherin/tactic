@@ -9,6 +9,7 @@ const widgetIcons = {
     table: "th",
     slider: "double-caret-horizontal",
     progressBar: "segmented-control",
+    output: "console",
     html: "code",
     iframe: "widget",
     button: "widget-button",
@@ -89,6 +90,9 @@ let widgetInfo = {
     text: {
         value: stringField(),
         ellipsize: boolField(),
+        style: styleField()
+    },
+    output: {
         style: styleField()
     },
     html: {

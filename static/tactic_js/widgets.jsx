@@ -16,6 +16,7 @@ import {renderSuggestion} from "./selector_advanced";
 export {useWidget, widgetDict}
 
 const widgetDict = {
+    output: OutputWidget,
     rawHtml: RawHtmlWidget,
     table: TableWidget,
     slider: SliderWidget,
@@ -250,6 +251,17 @@ function BoxWidget(props) {
             {outputWidgets}
         </div>
     </div>)
+}
+
+function OutputWidget({widgetData: {value = [], style}}) {
+    const entries = typeof value === "string" ? [{kind: "stdout", text: value}] : value;
+    return <div className="output-widget" role="log" style={{overflow: "auto", ...style}}>
+        {entries.map(({kind, text}, index) => kind === "html"
+            ? <div key={index} dangerouslySetInnerHTML={{__html: text}}/>
+            : <span key={index} className={kind === "stderr" ? "bp6-intent-danger bp6-text" : undefined}
+                    style={{whiteSpace: "pre-wrap", fontFamily: "monospace"}}>{text}</span>
+        )}
+    </div>
 }
 
 function RawHtmlWidget(props) {

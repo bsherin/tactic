@@ -1,31 +1,22 @@
 "use strict";
 
-function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.mainReducer = mainReducer;
 exports.main_props = main_props;
 var _communication_react = require("./communication_react");
-function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
-function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
-function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
-function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
-function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
-function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
-function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function main_props(data, registerDirtyMethod, finalCallback) {
-  var local_id = data.local_id;
-  var tsocket = data.tsocket;
+  let local_id = data.local_id;
+  let tsocket = data.tsocket;
   if (!window.in_context) {
     window.global_id = local_id;
   }
-  tsocket.attachListener('handle-callback', function (task_packet) {
+  tsocket.attachListener('handle-callback', task_packet => {
     (0, _communication_react.handleCallback)(task_packet, local_id);
   });
   window.base_figure_url = data.base_figure_url;
-  var interface_state;
+  let interface_state;
   if (data.is_project) {
     interface_state = data.interface_state;
     // legacy below lines needed for older saves
@@ -35,17 +26,8 @@ function main_props(data, registerDirtyMethod, finalCallback) {
     if (!("show_console_pane" in interface_state)) {
       interface_state["show_console_pane"] = true;
     }
-    var _iterator = _createForOfIteratorHelper(interface_state.tile_list),
-      _step;
-    try {
-      for (_iterator.s(); !(_step = _iterator.n()).done;) {
-        var entry = _step.value;
-        entry.loading_status = "waiting";
-      }
-    } catch (err) {
-      _iterator.e(err);
-    } finally {
-      _iterator.f();
+    for (let entry of interface_state.tile_list) {
+      entry.loading_status = "waiting";
     }
   }
   if (data.doc_type == "none") {
@@ -128,42 +110,69 @@ function main_props(data, registerDirtyMethod, finalCallback) {
   }
 }
 function mainReducer(mState, action) {
-  var newMstate;
+  let newMstate;
   switch (action.type) {
     case "change_field":
-      newMstate = _objectSpread({}, mState);
+      newMstate = {
+        ...mState
+      };
       newMstate[action.field] = action.new_value;
       break;
     case "change_multiple_fields":
-      newMstate = _objectSpread(_objectSpread({}, mState), action.newPartialState);
+      newMstate = {
+        ...mState,
+        ...action.newPartialState
+      };
       break;
     case "update_table_spec":
-      newMstate = _objectSpread({}, mState);
-      newMstate.table_spec = _objectSpread(_objectSpread({}, mState.table_spec), action.spec_update);
+      newMstate = {
+        ...mState
+      };
+      newMstate.table_spec = {
+        ...mState.table_spec,
+        ...action.spec_update
+      };
       break;
     case "set_cell_content":
-      newMstate = _objectSpread({}, mState);
-      var new_data_row_dict = _objectSpread({}, mState.data_row_dict);
-      var the_row = _objectSpread({}, new_data_row_dict[action.row_id]);
+      newMstate = {
+        ...mState
+      };
+      let new_data_row_dict = {
+        ...mState.data_row_dict
+      };
+      let the_row = {
+        ...new_data_row_dict[action.row_id]
+      };
       the_row[action.column_header] = action.new_content;
       new_data_row_dict[action.row_id] = the_row;
       newMstate.data_row_dict = new_data_row_dict;
       break;
     case "set_cell_background":
-      newMstate = _objectSpread({}, mState);
-      var new_cell_backgrounds = _objectSpread({}, mState.table_spec.cell_backgrounds);
+      newMstate = {
+        ...mState
+      };
+      let new_cell_backgrounds = {
+        ...mState.table_spec.cell_backgrounds
+      };
       if (!new_cell_backgrounds.hasOwnProperty(action.row_id)) {
         new_cell_backgrounds[action.row_id] = {};
       }
       new_cell_backgrounds[action.row_id][action.column_header] = action.color;
-      newMstate.table_spec = _objectSpread(_objectSpread({}, mState.table_spec), {}, {
+      newMstate.table_spec = {
+        ...mState.table_spec,
         cell_backgrounds: new_cell_backgrounds
-      });
+      };
       break;
     case "set_cells_to_color_text":
-      newMstate = _objectSpread({}, mState);
-      var ccd = _objectSpread({}, newMstate.cells_to_color_text);
-      var entry = _objectSpread({}, ccd[action.row_id]);
+      newMstate = {
+        ...mState
+      };
+      let ccd = {
+        ...newMstate.cells_to_color_text
+      };
+      let entry = {
+        ...ccd[action.row_id]
+      };
       entry[action.column_header] = {
         token_text: action.token_text,
         color_dict: action.color_dict
@@ -172,12 +181,19 @@ function mainReducer(mState, action) {
       newMstate.cells_to_color_text = ccd;
       break;
     case "update_data_row_dict":
-      newMstate = _objectSpread({}, mState);
-      newMstate.data_row_dict = _objectSpread(_objectSpread({}, mState.data_row_dict), action.new_data_row_dict);
+      newMstate = {
+        ...mState
+      };
+      newMstate.data_row_dict = {
+        ...mState.data_row_dict,
+        ...action.new_data_row_dict
+      };
       break;
     default:
       console.log("Got Unknown action: " + action.type);
-      newMstate = _objectSpread({}, mState);
+      newMstate = {
+        ...mState
+      };
   }
   return newMstate;
 }
