@@ -5,7 +5,17 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.consoleItemsReducer = consoleItemsReducer;
 exports.createConsoleUndoAction = createConsoleUndoAction;
+exports.displayTextData = displayTextData;
 var _utilities_react = require("./utilities_react");
+function displayTextData(value) {
+  return {
+    value,
+    ellipsize: false,
+    style: {
+      whiteSpace: "pre-wrap"
+    }
+  };
+}
 function fixOutputRowRecursively(wdict) {
   let new_wdict = wdict;
   if (typeof wdict == "string") {
@@ -15,6 +25,12 @@ function fixOutputRowRecursively(wdict) {
       widgetData: {
         value: wdict
       }
+    };
+  } else if (wdict.widgetKind === "text" && typeof wdict.widgetData === "string") {
+    // Older notebooks saved display() output as a bare string inside the text widget.
+    new_wdict = {
+      ...wdict,
+      widgetData: displayTextData(wdict.widgetData)
     };
   } else if ("widgets" in wdict.widgetData) {
     let new_wdict = {

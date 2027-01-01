@@ -36,6 +36,7 @@ import {ErrorDrawerContext} from "./error_drawer";
 import {AssistantContext} from "./assistant";
 import {MemoryIndicator} from "./memory_utilities";
 import {UndoContext} from "./undo";
+import {displayTextData} from "./console_support";
 
 export {ConsoleComponent}
 
@@ -1034,13 +1035,12 @@ function ConsoleComponent(props) {
     }
 
     function _setConsoleItemOutput(data) {
-        let current = {};
-        current[-1] = {widgetId: guid(), widgetKind: "text", widgetData: data["result_text"]};
+        const output = {widgetId: guid(), widgetKind: "text", widgetData: displayTextData(data.result_text)};
 
         props.dispatch({
             type: "change_code_output",
             unique_id: data.console_id,
-            new_value: current
+            new_value: {[-1]: output}
         }, true);
     }
 

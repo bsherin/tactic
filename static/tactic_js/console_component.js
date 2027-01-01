@@ -31,6 +31,7 @@ var _error_drawer = require("./error_drawer");
 var _assistant = require("./assistant");
 var _memory_utilities = require("./memory_utilities");
 var _undo = require("./undo");
+var _console_support = require("./console_support");
 function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function (e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, default: e }; if (null === e || "object" != typeof e && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (const t in e) "default" !== t && {}.hasOwnProperty.call(e, t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, t)) && (i.get || i.set) ? o(f, t, i) : f[t] = e[t]); return f; })(e, t); }
 // noinspection JSConstructorReturnsPrimitive,JSUnusedAssignment
 
@@ -1009,16 +1010,17 @@ function ConsoleComponent(props) {
     }, true);
   }
   function _setConsoleItemOutput(data) {
-    let current = {};
-    current[-1] = {
+    const output = {
       widgetId: (0, _utilities_react.guid)(),
       widgetKind: "text",
-      widgetData: data["result_text"]
+      widgetData: (0, _console_support.displayTextData)(data.result_text)
     };
     props.dispatch({
       type: "change_code_output",
       unique_id: data.console_id,
-      new_value: current
+      new_value: {
+        [-1]: output
+      }
     }, true);
   }
   function _glif_text(show_glif_text, txt) {

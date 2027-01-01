@@ -1,11 +1,18 @@
 import {guid} from "./utilities_react";
-export {consoleItemsReducer, createConsoleUndoAction}
+export {consoleItemsReducer, createConsoleUndoAction, displayTextData}
+
+function displayTextData(value) {
+    return {value, ellipsize: false, style: {whiteSpace: "pre-wrap"}};
+}
 
 function fixOutputRowRecursively(wdict) {
     let new_wdict = wdict;
 
     if (typeof wdict == "string") {
         new_wdict = {widgetId: guid(), widgetKind: "rawHtml", widgetData: {value: wdict}};
+    } else if (wdict.widgetKind === "text" && typeof wdict.widgetData === "string") {
+        // Older notebooks saved display() output as a bare string inside the text widget.
+        new_wdict = {...wdict, widgetData: displayTextData(wdict.widgetData)};
     } else if ("widgets" in wdict.widgetData) {
         let new_wdict = {...wdict};
         new_wdict.widgetData.widgets = wdict.widgetData.widgets.map((w) => {
