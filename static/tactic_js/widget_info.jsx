@@ -140,6 +140,9 @@ let widgetInfo = {
     button: {
         value: objectField(),
         text: stringField("button"),
+        intent: selectField(null, ["None", "primary", "success", "warning", "danger"]),
+        variant: selectField("solid", ["solid", "minimal", "outlined"]),
+        size: selectField("medium", ["small", "medium", "large"]),
         icon: stringField(null),
         fill: boolField(),
         on_click: methodField(),
@@ -205,7 +208,9 @@ let widgetInfo = {
         label: stringField("collapse"),
         startOpen: boolField(true),
         direction: selectField("vertical", ["horizontal", "vertical"]),
-        intent: selectField("primary", ["primary", "success", "warning", "danger"]),
+        intent: selectField(null, ["None", "primary", "success", "warning", "danger"]),
+        variant: selectField("outlined", ["solid", "minimal", "outlined"]),
+        size: selectField("medium", ["small", "medium", "large"]),
         className: codeStringField("")
     },
     iframe: {

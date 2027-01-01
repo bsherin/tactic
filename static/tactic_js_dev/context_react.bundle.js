@@ -236514,6 +236514,12 @@ function WidgetModuleForm(props) {
           the_value = event.target.value;
         }
         break;
+      case "select":
+        the_value = event.target.value;
+        if (the_value == "None") {
+          the_value = null;
+        }
+        break;
       case "list":
         the_value = textRowsToArray(event.target.value);
         break;
@@ -244247,6 +244253,9 @@ var widgetInfo = {
   button: {
     value: objectField(),
     text: stringField("button"),
+    intent: selectField(null, ["None", "primary", "success", "warning", "danger"]),
+    variant: selectField("solid", ["solid", "minimal", "outlined"]),
+    size: selectField("medium", ["small", "medium", "large"]),
     icon: stringField(null),
     fill: boolField(),
     on_click: methodField(),
@@ -244312,7 +244321,9 @@ var widgetInfo = {
     label: stringField("collapse"),
     startOpen: boolField(true),
     direction: selectField("vertical", ["horizontal", "vertical"]),
-    intent: selectField("primary", ["primary", "success", "warning", "danger"]),
+    intent: selectField(null, ["None", "primary", "success", "warning", "danger"]),
+    variant: selectField("outlined", ["solid", "minimal", "outlined"]),
+    size: selectField("medium", ["small", "medium", "large"]),
     className: codeStringField("")
   },
   iframe: {
@@ -244496,7 +244507,9 @@ function CollapseWidget(props) {
       startOpen: true,
       label: "collapse",
       direction: "vertical",
-      intent: "primary",
+      intent: null,
+      size: "medium",
+      variant: "outlined",
       className: null
     },
     widgetDict: {},
@@ -244562,19 +244575,18 @@ function CollapseWidget(props) {
     display: props.widgetData.direction === "horizontal" ? "inline-flex" : "flex",
     flexDirection: props.widgetData.direction === "horizontal" ? "row" : "column"
   };
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, {
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, _defineProperty(_defineProperty({
     onClick: _handleClick,
     text: props.widgetData.label,
     size: "medium",
-    variant: "outlined",
     fill: false,
-    intent: "primary",
-    style: {
-      width: "fit-content",
-      marginBottom: but_bottom_margin,
-      marginTop: 10
-    }
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
+    variant: props.widgetData.variant,
+    intent: props.widgetData.intent
+  }, "size", props.widgetData.size), "style", {
+    width: "fit-content",
+    marginBottom: but_bottom_margin,
+    marginTop: 10
+  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
     isOpen: isOpen,
     className: (_props$widgetData = props.widgetData) === null || _props$widgetData === void 0 ? void 0 : _props$widgetData.className,
     key: props.widgetId
@@ -244826,6 +244838,8 @@ var buttonDataDefault = {
   fill: false,
   icon: null,
   text: "Button",
+  intent: null,
+  size: "medium",
   variant: "solid",
   helperText: null
 };
@@ -244852,6 +244866,8 @@ function ButtonWidget(props) {
     fill: props.widgetData.fill,
     icon: props.widgetData.icon,
     variant: props.widgetData.variant,
+    intent: props.widgetData.intent,
+    size: props.widgetData.size,
     style: props.widgetData.style,
     onClick: onClick
   }));

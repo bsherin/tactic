@@ -244,10 +244,18 @@ def is_class_method(func):
 
 class ButtonWidget(Widget):
     widget_kind = "button"
-    extra_fields = ["text", "fill", "icon", "variant", "style", "to_render", "helperText"]
-    defaults = {"text": "Button", "fill": False, "icon": None, "variant": "solid", "style": None, "to_render": False,
+    extra_fields = ["text", "fill", "icon", "intent", "variant", "size", "style", "to_render", "helperText"]
+    defaults = {"text": "Button", "fill": False, "icon": None, "intent": None,
+                "variant": "solid", "size": "medium", "style": None, "to_render": False,
                 "helperText": None}
 
+
+class CollapseWidget(ContainerWidget):
+    widget_kind = "collapse"
+    extra_fields = ["widgets", "label", "startOpen", "direction", "intent", "variant", "size", "className", "to_render"]
+    defaults = {"widgets": [], "label": "collapse", "startOpen": True,
+                "variant": "outlined", "size": "medium", "style": None,
+                "direction": "vertical", "intent": None, "className": None, "to_render": False}
 
 class InputWidget(Widget):
     widget_kind = "input"
@@ -512,14 +520,6 @@ class Box(ContainerWidget):
     extra_fields = ["style", "widgets", "direction", "title", "border", "to_render"]
     defaults = {"style": None, "widgets": [], "direction": "horizontal", "title": "",
                 "border": False, "to_render": False}
-
-
-class CollapseWidget(ContainerWidget):
-    widget_kind = "collapse"
-    extra_fields = ["widgets", "label", "startOpen", "direction", "intent", "className", "to_render"]
-    defaults = {"widgets": [], "label": "collapse", "startOpen": True,
-                "direction": "vertical", "intent": "primary", "className": None, "to_render": False}
-
 
 class MatplotlibWidget(Widget):
     widget_kind = "matplotlib"

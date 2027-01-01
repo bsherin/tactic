@@ -835,6 +835,12 @@ function WidgetModuleForm(props) {
                     the_value = event.target.value
                 }
                 break;
+            case "select":
+                the_value = event.target.value;
+                if (the_value == "None") {
+                    the_value = null
+                }
+                break;
             case "list":
                 the_value = textRowsToArray(event.target.value);
                 break;

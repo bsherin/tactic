@@ -207314,7 +207314,9 @@ function CollapseWidget(props) {
       startOpen: true,
       label: "collapse",
       direction: "vertical",
-      intent: "primary",
+      intent: null,
+      size: "medium",
+      variant: "outlined",
       className: null
     },
     widgetDict: {},
@@ -207380,19 +207382,18 @@ function CollapseWidget(props) {
     display: props.widgetData.direction === "horizontal" ? "inline-flex" : "flex",
     flexDirection: props.widgetData.direction === "horizontal" ? "row" : "column"
   };
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, {
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, _defineProperty(_defineProperty({
     onClick: _handleClick,
     text: props.widgetData.label,
     size: "medium",
-    variant: "outlined",
     fill: false,
-    intent: "primary",
-    style: {
-      width: "fit-content",
-      marginBottom: but_bottom_margin,
-      marginTop: 10
-    }
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
+    variant: props.widgetData.variant,
+    intent: props.widgetData.intent
+  }, "size", props.widgetData.size), "style", {
+    width: "fit-content",
+    marginBottom: but_bottom_margin,
+    marginTop: 10
+  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
     isOpen: isOpen,
     className: (_props$widgetData = props.widgetData) === null || _props$widgetData === void 0 ? void 0 : _props$widgetData.className,
     key: props.widgetId
@@ -207644,6 +207645,8 @@ var buttonDataDefault = {
   fill: false,
   icon: null,
   text: "Button",
+  intent: null,
+  size: "medium",
   variant: "solid",
   helperText: null
 };
@@ -207670,6 +207673,8 @@ function ButtonWidget(props) {
     fill: props.widgetData.fill,
     icon: props.widgetData.icon,
     variant: props.widgetData.variant,
+    intent: props.widgetData.intent,
+    size: props.widgetData.size,
     style: props.widgetData.style,
     onClick: onClick
   }));

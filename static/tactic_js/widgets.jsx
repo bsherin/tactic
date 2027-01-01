@@ -81,7 +81,15 @@ function CollapseWidget(props) {
         tile_id: null,
         dispatch: null,
         row: 0,
-        widgetData: {widgets: [], startOpen: true, label:"collapse", direction: "vertical", intent: "primary", className: null},
+        widgetData: {
+            widgets: [],
+            startOpen: true,
+            label:"collapse",
+            direction: "vertical",
+            intent: null,
+            size: "medium",
+            variant: "outlined",
+            className: null},
         widgetDict: {},
         tileWidth: null,
         tileHeight: null,
@@ -139,10 +147,10 @@ function CollapseWidget(props) {
         <Fragment>
             <Button onClick={_handleClick}
                     text={props.widgetData.label}
-                    size="medium"
-                    variant="outlined"
                     fill={false}
-                    intent="primary"
+                    variant={props.widgetData.variant}
+                    intent={props.widgetData.intent}
+                    size={props.widgetData.size}
                     style={{width: "fit-content", marginBottom: but_bottom_margin, marginTop: 10}}
                 />
             <Collapse isOpen={isOpen} className={props.widgetData?.className} key={props.widgetId}>
@@ -342,6 +350,8 @@ const buttonDataDefault = {
     fill: false,
     icon: null,
     text: "Button",
+    intent: null,
+    size: "medium",
     variant: "solid",
     helperText: null,
 };
@@ -371,6 +381,8 @@ function ButtonWidget(props) {
                 fill={props.widgetData.fill}
                 icon={props.widgetData.icon}
                 variant={props.widgetData.variant}
+                intent={props.widgetData.intent}
+                size={props.widgetData.size}
                 style={props.widgetData.style}
                 onClick={onClick}/>
         </FormGroup>
