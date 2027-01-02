@@ -322,12 +322,9 @@ function LibraryPane(props) {
     }
 
     async function _grabNewChunkWithRow(row_index, flush = false, spec_update = null, select = false, select_by_name = null, callback = null) {
-        let search_spec = {...pStateRef.current.search_state};
+        let search_spec = {...pStateRef.current.search_state, ...spec_update};
         if (search_spec.active_tag == "all") {
             search_spec.active_tag = null
-        }
-        if (spec_update) {
-            search_spec = Object.assign(search_spec, spec_update)
         }
         if (search_spec.active_tag && search_spec.active_tag[0] != "/") {
             search_spec.active_tag = "/" + search_spec.active_tag
@@ -356,7 +353,7 @@ function LibraryPane(props) {
             if (callback) {
                 pushCallback(callback)
             }
-            else if (select || pStateRef.current.select_state.selected_resource.name == "") {
+            else if (data.num_rows > 0 && (select || pStateRef.current.select_state.selected_resource.name == "")) {
                 pushCallback(() => {
                     _selectRow(row_index)
                 })
@@ -368,6 +365,41 @@ function LibraryPane(props) {
 
     function set_tag_list(tag_list){
         pDispatch({type: "SET_TAG_LIST", tag_list: tag_list})
+    }
+
+    async function _editTag(task, payload, updatePath) {
+        const {filterType} = pStateRef.current.search_state;
+        const types = filterType.length ? filterType : res_types;
+        const results = await Promise.allSettled(types.map(res_type =>
+            postPromise("host", task, {res_type, ...payload})
+        ));
+        results.forEach((result, i) => {
+            if (result.status === "rejected") {
+                errorDrawerFuncs.addFromError(`Error editing tags in ${types[i]}s`, result.reason);
+            }
+        });
+        if (results.every(result => result.status === "rejected")) return;
+
+        const {active_tag, tagRoot, expanded_tags} = pStateRef.current.search_state;
+        const search_state = {
+            active_tag: updatePath(active_tag) ?? "all",
+            tagRoot: updatePath(tagRoot) ?? "all",
+            expanded_tags: [...new Set(expanded_tags.map(updatePath).filter(Boolean))]
+        };
+        pDispatch({type: "UPDATE_SEARCH_STATE", search_state});
+        clearSelected();
+        pushCallback(() => _refresh_func());
+    }
+
+    function _doTagDelete(tag) {
+        return _editTag("delete_tag_in_resources_task", {tag}, path => path === tag ? null : path);
+    }
+
+    function _doTagRename(oldTag, newTag) {
+        if (oldTag === newTag) return;
+        const rename = path => path === oldTag || path.startsWith(oldTag + "/")
+            ? newTag + path.slice(oldTag.length) : path;
+        return _editTag("rename_tag_in_resources_task", {tag_changes: [[oldTag, newTag]]}, rename);
     }
 
     async function _handleRowUpdate(res_dict) {
@@ -1248,6 +1280,8 @@ function LibraryPane(props) {
             update_search_state={_update_search_state}
             show_filter_bar={pStateRef.current.show_filter_bar}
             updateTagState={_update_search_state}
+            doTagDelete={props.is_repository ? undefined : _doTagDelete}
+            doTagRename={props.is_repository ? undefined : _doTagRename}
             sortColumn={_set_sort_state}
             onSelection={_onTableSelection}
             keyHandler={null}

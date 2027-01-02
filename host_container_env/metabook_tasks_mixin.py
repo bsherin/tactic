@@ -108,8 +108,8 @@ class MetabookTasksMixin:
     def rename_tag_in_metabooks_task(self, data):
         the_user = self.get_user_from_data(data)
         tag_changes = data["tag_changes"]
-        the_user.rename_tag_in_metabooks(tag_changes)
-        return {"success": True, "message": "Tag deleted from metabooks successfully."}
+        the_user.rename_tags_in_metabooks(tag_changes)
+        return {"success": True, "message": "Tag renamed in metabooks successfully."}
 
     
     @task_worthy

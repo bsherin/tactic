@@ -196442,6 +196442,7 @@ function ModalDialog(props) {
     return props.existing_names.indexOf(name) > -1;
   }
   function _submitHandler(event) {
+    event.preventDefault();
     var msg;
     if (current_value_ref.current == "") {
       msg = "An empty name is not allowed here.";
@@ -196450,6 +196451,12 @@ function ModalDialog(props) {
       msg = "That name already exists";
       set_warning_text(msg);
     } else {
+      var _props$validateName, _props;
+      var warning = (_props$validateName = (_props = props).validateName) === null || _props$validateName === void 0 ? void 0 : _props$validateName.call(_props, current_value_ref.current);
+      if (warning) {
+        set_warning_text(warning);
+        return;
+      }
       if (props.checkboxes != null && props.checkboxes.length != 0) {
         props.handleSubmit([current_value_ref.current, checkbox_states]);
       } else {
@@ -197152,7 +197159,8 @@ function EndSessionDialog(props) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   PoolBreadcrumbs: () => (/* binding */ PoolBreadcrumbs),
-/* harmony export */   PoolBrowser: () => (/* binding */ PoolBrowser)
+/* harmony export */   PoolBrowser: () => (/* binding */ PoolBrowser),
+/* harmony export */   getPoolRoot: () => (/* binding */ getPoolRoot)
 /* harmony export */ });
 /* harmony import */ var _tactic_css_pool_scss__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../tactic_css/pool.scss */ "./static/tactic_css/pool.scss");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
@@ -197397,6 +197405,7 @@ function PoolBrowser(props) {
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(_pool_context_menu__WEBPACK_IMPORTED_MODULE_5__.PoolMenubar, _extends({
     selected_resource: selected_resource_ref.current,
     value: valueRef.current,
+    currentRootPath: currentRootPathRef.current,
     selectedNode: selectedNodeRef.current,
     connection_status: null,
     multi_select: selectedNodes.length > 1,
@@ -197734,6 +197743,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
 
 
 
+var poolDragType = "application/x-tactic-pool-paths";
 function withPoolMenuFuncs(WrappedComponent) {
   function WithPoolMenuComponent(props) {
     var dialogFuncs = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(_modal_react__WEBPACK_IMPORTED_MODULE_5__.DialogContext);
@@ -197793,7 +197803,7 @@ function withPoolMenuFuncs(WrappedComponent) {
             case 4:
               if (statusFuncs) {
                 statusFuncs.stopSpinner();
-                statusFuncs.statusMessage(successMessage);
+                statusFuncs.statusMessage(typeof successMessage === "function" ? successMessage(result) : successMessage);
               }
               return _context.a(2, result);
             case 5:
@@ -198094,50 +198104,68 @@ function withPoolMenuFuncs(WrappedComponent) {
       }));
       return _openInNotebook.apply(this, arguments);
     }
-    function MoveResource(_x7, _x8) {
-      return _MoveResource.apply(this, arguments);
+    function moveLabel(paths) {
+      return paths.length === 1 ? (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(paths[0]) : "".concat(paths.length, " items");
     }
-    function _MoveResource() {
-      _MoveResource = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(src, dst) {
-        var the_data, newPath, _t6;
+    function moveResources(_x7, _x8) {
+      return _moveResources.apply(this, arguments);
+    }
+    function _moveResources() {
+      _moveResources = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(sources, dst) {
+        var _moved;
+        var moved, result, src, newPath, _t6;
         return _regenerator().w(function (_context7) {
           while (1) switch (_context7.n) {
             case 0:
-              if (!(src == dst)) {
+              if (!(!sources.length || !dst)) {
                 _context7.n = 1;
                 break;
               }
               return _context7.a(2);
             case 1:
               _context7.p = 1;
-              the_data = {
-                dst: dst,
-                src: src
-              };
               _context7.n = 2;
-              return runPoolOperation("Moving ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src), " \u2026"), "Moved ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src)), function () {
-                return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "move_pool_resource_task", the_data);
+              return runPoolOperation("Moving ".concat(moveLabel(sources), " \u2026"), function (result) {
+                return "Moved ".concat(moveLabel(result.moved), " to ").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(dst));
+              }, function () {
+                return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "move_pool_resources_task", {
+                  sources: sources,
+                  dst: dst
+                });
               });
             case 2:
-              newPath = "".concat(dst.replace(/\/$/, ""), "/").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src));
-              if (props.currentRootPath && pathWithin(props.currentRootPath, src) && props.setRoot) {
-                props.setRoot({
-                  fullpath: newPath + props.currentRootPath.slice(src.length)
-                });
-              }
-              if (props.handleSelectionChange) props.handleSelectionChange([]);
+              result = _context7.v;
+              moved = result.moved;
               _context7.n = 4;
               break;
             case 3:
               _context7.p = 3;
               _t6 = _context7.v;
-              errorDrawerFuncs.addFromError("Error moving resource", _t6);
+              errorDrawerFuncs.addFromError("Error moving ".concat(moveLabel(sources)), _t6);
+              moved = _t6.moved;
             case 4:
+              if ((_moved = moved) !== null && _moved !== void 0 && _moved.length) {
+                _context7.n = 5;
+                break;
+              }
+              return _context7.a(2);
+            case 5:
+              src = moved.find(function (path) {
+                return props.currentRootPath && pathWithin(props.currentRootPath, path);
+              });
+              if (src && props.setRoot) {
+                newPath = "".concat(dst.replace(/\/$/, ""), "/").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src));
+                props.setRoot({
+                  fullpath: newPath + props.currentRootPath.slice(src.length)
+                });
+              }
+              if (props.handleSelectionChange) props.handleSelectionChange([]);
+            case 6:
               return _context7.a(2);
           }
         }, _callee7, null, [[1, 3]]);
       }));
-      return _MoveResource.apply(this, arguments);
+      return _moveResources.apply(this, arguments);
     }
     function _move_resource() {
       return _move_resource2.apply(this, arguments);
@@ -198145,9 +198173,9 @@ function withPoolMenuFuncs(WrappedComponent) {
     function _move_resource2() {
       _move_resource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
         var node,
-          sNode,
-          src,
-          initial_address,
+          targets,
+          sources,
+          initialDirectory,
           dst,
           _args8 = arguments,
           _t7;
@@ -198155,46 +198183,44 @@ function withPoolMenuFuncs(WrappedComponent) {
           while (1) switch (_context8.n) {
             case 0:
               node = _args8.length > 0 && _args8[0] !== undefined ? _args8[0] : null;
-              if (!(!props.value && !node)) {
+              targets = selectedTargets(node);
+              if (targets.length) {
                 _context8.n = 1;
                 break;
               }
               return _context8.a(2);
             case 1:
-              _context8.p = 1;
-              sNode = node && "isDirectory" in node ? node : props.selectedNode;
-              src = sNode.fullpath;
-              if (sNode.isDirectory) {
-                initial_address = sNode.fullpath;
-              } else {
-                initial_address = (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getFileParentPath)(sNode.fullpath);
-              }
-              _context8.n = 2;
+              sources = targets.map(function (item) {
+                return item.fullpath;
+              });
+              initialDirectory = targets[0].isDirectory ? sources[0] : (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getFileParentPath)(sources[0]);
+              _context8.p = 2;
+              _context8.n = 3;
               return dialogFuncs.showModalPromise("SelectAddressDialog", {
-                title: "Select a destination for ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src)),
+                title: "Select a destination for ".concat(moveLabel(sources)),
                 selectType: "folder",
-                initial_address: initial_address,
+                initial_address: sources.length > 1 && props.currentRootPath ? props.currentRootPath : initialDirectory,
                 initial_name: "",
                 showName: false,
                 handleClose: dialogFuncs.hideModal
               });
-            case 2:
-              dst = _context8.v;
-              _context8.n = 3;
-              return MoveResource(src, dst);
             case 3:
-              _context8.n = 5;
-              break;
+              dst = _context8.v;
+              _context8.n = 4;
+              return moveResources(sources, dst);
             case 4:
-              _context8.p = 4;
+              _context8.n = 6;
+              break;
+            case 5:
+              _context8.p = 5;
               _t7 = _context8.v;
               if (_t7 != "canceled") {
                 errorDrawerFuncs.addFromError("Error moving resource", _t7);
               }
-            case 5:
+            case 6:
               return _context8.a(2);
           }
-        }, _callee8, null, [[1, 4]]);
+        }, _callee8, null, [[2, 5]]);
       }));
       return _move_resource2.apply(this, arguments);
     }
@@ -198682,12 +198708,19 @@ function withPoolMenuFuncs(WrappedComponent) {
       }));
       return _add_to_pool2.apply(this, arguments);
     }
+    function handleDragStart(e, node) {
+      var sources = selectedTargets(node).map(function (item) {
+        return item.fullpath;
+      });
+      e.stopPropagation();
+      e.dataTransfer.setData(poolDragType, JSON.stringify(sources));
+    }
     function handleDrop(_x10, _x11) {
       return _handleDrop.apply(this, arguments);
     }
     function _handleDrop() {
       _handleDrop = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(e, dst) {
-        var files, src;
+        var files, paths;
         return _regenerator().w(function (_context14) {
           while (1) switch (_context14.n) {
             case 0:
@@ -198720,13 +198753,13 @@ function withPoolMenuFuncs(WrappedComponent) {
               _context14.n = 2;
               break;
             case 1:
-              src = e.dataTransfer.getData("fullpath");
-              if (!src) {
+              paths = e.dataTransfer.getData(poolDragType);
+              if (!paths) {
                 _context14.n = 2;
                 break;
               }
               _context14.n = 2;
-              return MoveResource(src, dst);
+              return moveResources(JSON.parse(paths), dst);
             case 2:
               return _context14.a(2);
           }
@@ -198741,7 +198774,7 @@ function withPoolMenuFuncs(WrappedComponent) {
       sendNewCell: sendNewCell,
       openInNotebook: openInNotebook,
       _move_resource: _move_resource,
-      moveResource: MoveResource,
+      handleDragStart: handleDragStart,
       _duplicate_file: _duplicate_file,
       _add_directory: _add_directory,
       _delete_func: _delete_func,
@@ -198848,7 +198881,6 @@ function PoolTreeWithContextMenu(props) {
       text: "Rename Resource"
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_10__.MenuItem, {
       icon: "inheritance",
-      disabled: isMultiSelection,
       onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
         return _regenerator().w(function (_context20) {
           while (1) switch (_context20.n) {
@@ -198860,7 +198892,7 @@ function PoolTreeWithContextMenu(props) {
           }
         }, _callee19);
       })),
-      text: "Move Resource"
+      text: isMultiSelection ? "Move ".concat(selectionCount, " Selected Items") : "Move Resource"
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_10__.MenuItem, {
       icon: "duplicate",
       disabled: isMultiSelection,
@@ -198970,12 +199002,19 @@ function PoolMenubar(props) {
         Inspect: [{
           name_text: "Copy ".concat(props.list_of_selected.length, " Paths"),
           icon_name: "clipboard",
-          click_handler: noArg(props._copy_func)
+          click_handler: noArg(props._copy_func),
+          multi_select: true
         }],
         Edit: [{
+          name_text: "Move ".concat(props.list_of_selected.length, " Selected Items"),
+          icon_name: "inheritance",
+          click_handler: noArg(props._move_resource),
+          multi_select: true
+        }, {
           name_text: "Delete ".concat(props.list_of_selected.length, " Selected Items"),
           icon_name: "trash",
-          click_handler: noArg(props._delete_func)
+          click_handler: noArg(props._delete_func),
+          multi_select: true
         }]
       };
     }
@@ -200673,6 +200712,7 @@ function PoolTree(props) {
     sortDirection: sortDirection,
     showSecondaryLabel: props.showSecondaryLabel,
     handleDrop: props.handleDrop,
+    handleDragStart: props.handleDragStart,
     onNodeContextMenu: props.renderContextMenu ? displayContextMenu : null,
     onNodeClick: handleNodeClick,
     onNodeCollapse: handleNodeCollapse,
@@ -200716,9 +200756,10 @@ function PoolAddressSelector(props) {
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
     window.addEventListener("resize", resizePopover);
     setRefAcquired(false);
-    if (!props.value || props.value.includes(settingsContext.settings.workingDirectory)) {
-      setCurrentRootPath(settingsContext.settings.workingDirectory);
-    }
+    var workingDirectory = settingsContext.settings.workingDirectory;
+    // The pool browser can navigate above or outside the working directory.
+    var insideWorkingDirectory = workingDirectory && (!props.value || isSameOrDescendantPath(props.value, workingDirectory));
+    setCurrentRootPath(insideWorkingDirectory ? workingDirectory : (0,_pool_browser__WEBPACK_IMPORTED_MODULE_9__.getPoolRoot)(props.value));
     return function () {
       window.removeEventListener("resize", resizePopover);
     };
@@ -200934,6 +200975,9 @@ function CustomTree(props) {
       if (node.isDirectory && props.handleDrop) {
         return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(FileDropWrapper, {
           handleDrop: props.handleDrop,
+          onDragStart: function onDragStart(e) {
+            return props.handleDragStart(e, node);
+          },
           suppress: false,
           key: node.fullpath,
           fullpath: node.fullpath
@@ -200943,9 +200987,8 @@ function CustomTree(props) {
           key: node.fullpath,
           draggable: true,
           onDragStart: function onDragStart(e) {
-            e.dataTransfer.setData("fullpath", node.fullpath);
-          },
-          onDragEnd: function onDragEnd() {}
+            return props.handleDragStart(e, node);
+          }
         }, tnode);
       } else {
         return tnode;
@@ -201032,6 +201075,8 @@ function FileDropWrapper(props) {
   };
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("div", {
     className: "drop-zone ".concat(isDragging ? 'drag-over' : ''),
+    draggable: true,
+    onDragStart: props.onDragStart,
     onDragEnter: isSuppressed() ? null : handleDragEnter,
     onDragOver: isSuppressed() ? null : handleDragOver,
     onDragLeave: isSuppressed() ? null : handleDragLeave,
@@ -205710,18 +205755,19 @@ function CollapseWidget(props) {
     display: props.widgetData.direction === "horizontal" ? "inline-flex" : "flex",
     flexDirection: props.widgetData.direction === "horizontal" ? "row" : "column"
   };
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, _defineProperty(_defineProperty({
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, {
     onClick: _handleClick,
     text: props.widgetData.label,
-    size: "medium",
     fill: false,
     variant: props.widgetData.variant,
-    intent: props.widgetData.intent
-  }, "size", props.widgetData.size), "style", {
-    width: "fit-content",
-    marginBottom: but_bottom_margin,
-    marginTop: 10
-  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
+    intent: props.widgetData.intent,
+    size: props.widgetData.size,
+    style: {
+      width: "fit-content",
+      marginBottom: but_bottom_margin,
+      marginTop: 10
+    }
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
     isOpen: isOpen,
     className: (_props$widgetData = props.widgetData) === null || _props$widgetData === void 0 ? void 0 : _props$widgetData.className,
     key: props.widgetId

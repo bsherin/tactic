@@ -5,6 +5,22 @@ from tactic_app import socketio
 from tactic_logging import log
 from users import load_user, User
 
+
+def top_level_paths(paths):
+    """A selected directory already includes all its selected descendants."""
+    paths = dict.fromkeys(path.rstrip("/") for path in paths)
+    result = []
+    for path in paths:
+        parent = os.path.dirname(path)
+        while parent and parent != os.path.dirname(parent):
+            if parent in paths:
+                break
+            parent = os.path.dirname(parent)
+        else:
+            result.append(path)
+    return result
+
+
 class PoolTasksMixin:
 
     @task_worthy
@@ -100,19 +116,12 @@ class PoolTasksMixin:
         if any(self.pool_backend.is_pool_root(item["full_path"], self, the_user) for item in resources):
             return {"success": False, "message": "The pool root cannot be deleted."}
 
-        # If both a directory and one of its descendants were selected, deleting
-        # the directory covers both. Collapse overlaps before touching storage.
-        unique_resources = {item["full_path"].rstrip("/"): item for item in resources}
-        resources = []
-        for path, resource in sorted(unique_resources.items(), key=lambda item: item[0].count("/")):
-            if any(path.startswith(parent["full_path"].rstrip("/") + "/") for parent in resources):
-                continue
-            resources.append(resource)
-        for resource in resources:
-            result = self.pool_backend.delete_resource(resource["full_path"], self, the_user)
+        paths = top_level_paths(item["full_path"] for item in resources)
+        for path in paths:
+            result = self.pool_backend.delete_resource(path, self, the_user)
             if isinstance(result, dict) and not result.get("success", True):
                 return result
-        return {"success": True, "deleted": len(resources)}
+        return {"success": True, "deleted": len(paths)}
 
     @task_worthy
     def save_text_file_task(self, data):
@@ -133,11 +142,52 @@ class PoolTasksMixin:
 
     @task_worthy
     def move_pool_resource_task(self, data):
+        return self.move_pool_resources_task({**data, "sources": [data["src"]]})
+
+    @task_worthy
+    def move_pool_resources_task(self, data):
         the_user = self.get_user_from_data(data)
-        dst = data["dst"]
-        src = data["src"]
-        self.pool_backend.move_resource(src, dst, self, the_user)
-        return {"success": True}
+        backend = self.pool_backend
+        root = backend.pool_root(the_user)
+        dst = data["dst"].rstrip("/")
+        sources = [path.rstrip("/") for path in data["sources"]]
+        if root in sources:
+            return {"success": False, "message": "The pool root cannot be moved."}
+        for path in [dst, *sources]:
+            if path != root and not path.startswith(root + "/"):
+                return {"success": False, "message": "Choose a location inside your pool."}
+            if path != root and any(part in ("", ".", "..") for part in path[len(root) + 1:].split("/")):
+                return {"success": False, "message": "Invalid pool path."}
+        if not backend.is_directory(dst, the_user):
+            return {"success": False, "message": "Choose an existing destination directory."}
+
+        # Check the whole selection before moving anything.
+        moves = {}
+        for src in top_level_paths(sources):
+            if dst == src or dst.startswith(src + "/"):
+                return {"success": False, "message": "A directory cannot be moved into itself or its contents."}
+            if os.path.dirname(src) == dst:
+                continue
+            name = os.path.basename(src)
+            if name in moves:
+                return {"success": False, "message": f"Multiple selected items are named {name}."}
+            if not backend.resource_exists(src, the_user):
+                return {"success": False, "message": f"Source {src} no longer exists."}
+            if backend.resource_exists(os.path.join(dst, name), the_user):
+                return {"success": False, "message": f"{name} already exists in {dst}."}
+            moves[name] = src
+        if not moves:
+            return {"success": False, "message": "The selection is already in that directory."}
+
+        moved = []
+        for src in moves.values():
+            try:
+                backend.move_resource(src, dst, self, the_user)
+            except Exception as exc:
+                return {"success": False, "moved": moved,
+                        "message": f"Moved {len(moved)} of {len(moves)} items. Could not move {src}: {exc}"}
+            moved.append(src)
+        return {"success": True, "moved": moved}
 
     @task_worthy
     def duplicate_pool_file_task(self, data):

@@ -132,6 +132,6 @@ class CodeTasksMixin:
     def rename_tag_in_codes_task(self, data):
         the_user = self.get_user_from_data(data)
         tag_changes = data["tag_changes"]
-        the_user.rename_tag_in_codes(tag_changes)
-        return {"success": True, "message": "Tag deleted from codes successfully."}
+        the_user.rename_tags_in_codes(tag_changes)
+        return {"success": True, "message": "Tag renamed in codes successfully."}
 

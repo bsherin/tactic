@@ -48,6 +48,34 @@ class MongoAccess(object):
             return True
         return False
 
+    def _edit_tags(self, collection_name, *, tag_changes=(), delete_tag=None):
+        """Rename whole paths (including descendants) or remove an exact tag."""
+        if not tag_changes and not delete_tag:
+            return
+        renames = dict(tag_changes)
+
+        def rename(tag):
+            # A filtered library pane may only know the parent of this tag.
+            path = tag
+            while path:
+                if path in renames:
+                    return renames[path] + tag[len(path):]
+                path = path.rpartition("/")[0]
+            return tag
+
+        collection = self.db[collection_name]
+        for doc in collection.find({}, {"metadata.tags": 1}):
+            raw_tags = (doc.get("metadata") or {}).get("tags")
+            if not isinstance(raw_tags, str):
+                continue
+            tags = raw_tags.split()
+            updated = [rename(tag) for tag in tags if tag != delete_tag]
+            if updated != tags:
+                collection.update_one(
+                    {"_id": doc["_id"]},
+                    {"$set": {"metadata.tags": " ".join(dict.fromkeys(updated))}}
+                )
+
     def grab_filtered_resources(self, res_type, col_name, name_field, content_field, additional_mdata_fields,
                                 search_text, search_spec, columns, is_repo=False):
         def _ok_field(f):

@@ -92,8 +92,8 @@ class CollectionTasksMixin:
     def rename_tag_in_collections_task(self, data):
         the_user = self.get_user_from_data(data)
         tag_changes = data["tag_changes"]
-        the_user.rename_tag_in_collections(tag_changes)
-        return {"success": True, "message": "Tag deleted from collections successfully."}
+        the_user.rename_tags_in_collections(tag_changes)
+        return {"success": True, "message": "Tag renamed in collections successfully."}
 
     @task_worthy
     def combine_collections_task(self, data):

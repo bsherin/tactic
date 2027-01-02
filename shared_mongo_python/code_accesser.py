@@ -329,34 +329,7 @@ class CodeAccess(object):
         return
 
     def rename_tags_in_codes(self, tag_changes):
-        if not tag_changes:
-            return
-        for doc in self.db[self.code_collection_name()].find({}, {"_id": 0, "metadata": 1, "code_name": 1}):
-            mdata = doc.get("metadata", None)
-            if mdata is not None and "tags" in mdata:
-                taglist = mdata["tags"].split()
-                for old_tag, new_tag in tag_changes:
-                    if old_tag in taglist:
-                        taglist.remove(old_tag)
-                        if new_tag not in taglist:
-                            taglist.append(new_tag)
-                        self.db[self.code_collection_name()].update_one(
-                            {"code_name": doc["code_name"]},
-                            {"$set": {"metadata.tags": " ".join(taglist)}}
-                        )
-        return
+        self._edit_tags(self.code_collection_name(), tag_changes=tag_changes)
 
     def delete_tag_in_codes(self, tag):
-        if not tag:
-            return
-        for doc in self.db[self.code_collection_name()].find({}, {"_id": 0, "metadata": 1, "code_name": 1}):
-            mdata = doc.get("metadata", None)
-            if mdata and "tags" in mdata:
-                taglist = mdata["tags"].split()
-                if tag in taglist:
-                    taglist.remove(tag)
-                    self.db[self.code_collection_name()].update_one(
-                        {"code_name": doc["code_name"]},
-                        {"$set": {"metadata.tags": " ".join(taglist)}}
-                    )
-        return
+        self._edit_tags(self.code_collection_name(), delete_tag=tag)

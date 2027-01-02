@@ -11,6 +11,8 @@ import {icon_dict} from "./combined_metadata";
 
 export {PoolTreeWithContextMenu, PoolMenubar}
 
+const poolDragType = "application/x-tactic-pool-paths";
+
 function withPoolMenuFuncs(WrappedComponent) {
     function WithPoolMenuComponent(props) {
         const dialogFuncs = useContext(DialogContext);
@@ -44,7 +46,7 @@ function withPoolMenuFuncs(WrappedComponent) {
                 }
                 if (statusFuncs) {
                     statusFuncs.stopSpinner();
-                    statusFuncs.statusMessage(successMessage)
+                    statusFuncs.statusMessage(typeof successMessage === "function" ? successMessage(result) : successMessage)
                 }
                 return result
             } catch (e) {
@@ -181,45 +183,48 @@ function withPoolMenuFuncs(WrappedComponent) {
             }
         }
 
-        async function MoveResource(src, dst) {
-            if (src == dst) return;
+        function moveLabel(paths) {
+            return paths.length === 1 ? getBasename(paths[0]) : `${paths.length} items`
+        }
+
+        async function moveResources(sources, dst) {
+            if (!sources.length || !dst) return;
+            let moved;
             try {
-                const the_data = {dst: dst, src: src};
-                await runPoolOperation(
-                    `Moving ${getBasename(src)} …`,
-                    `Moved ${getBasename(src)}`,
-                    () => postPromise("host", "move_pool_resource_task", the_data)
+                const result = await runPoolOperation(
+                    `Moving ${moveLabel(sources)} …`,
+                    result => `Moved ${moveLabel(result.moved)} to ${getBasename(dst)}`,
+                    () => postPromise("host", "move_pool_resources_task", {sources, dst})
                 );
-                const newPath = `${dst.replace(/\/$/, "")}/${getBasename(src)}`;
-                if (props.currentRootPath && pathWithin(props.currentRootPath, src) && props.setRoot) {
-                    props.setRoot({fullpath: newPath + props.currentRootPath.slice(src.length)})
-                }
-                if (props.handleSelectionChange) props.handleSelectionChange([])
+                moved = result.moved
             } catch (e) {
-                errorDrawerFuncs.addFromError("Error moving resource", e)
+                errorDrawerFuncs.addFromError(`Error moving ${moveLabel(sources)}`, e);
+                moved = e.moved
             }
+            if (!moved?.length) return;
+            const src = moved.find(path => props.currentRootPath && pathWithin(props.currentRootPath, path));
+            if (src && props.setRoot) {
+                const newPath = `${dst.replace(/\/$/, "")}/${getBasename(src)}`;
+                props.setRoot({fullpath: newPath + props.currentRootPath.slice(src.length)})
+            }
+            if (props.handleSelectionChange) props.handleSelectionChange([])
         }
 
         async function _move_resource(node = null) {
-            if (!props.value && !node) return;
+            const targets = selectedTargets(node);
+            if (!targets.length) return;
+            const sources = targets.map(item => item.fullpath);
+            const initialDirectory = targets[0].isDirectory ? sources[0] : getFileParentPath(sources[0]);
             try {
-                const sNode = node && "isDirectory" in node ? node : props.selectedNode;
-                const src = sNode.fullpath;
-                let initial_address;
-                if (sNode.isDirectory) {
-                    initial_address = sNode.fullpath
-                } else {
-                    initial_address = getFileParentPath(sNode.fullpath)
-                }
-                let dst = await dialogFuncs.showModalPromise("SelectAddressDialog", {
-                    title: `Select a destination for ${getBasename(src)}`,
+                const dst = await dialogFuncs.showModalPromise("SelectAddressDialog", {
+                    title: `Select a destination for ${moveLabel(sources)}`,
                     selectType: "folder",
-                    initial_address: initial_address,
+                    initial_address: sources.length > 1 && props.currentRootPath ? props.currentRootPath : initialDirectory,
                     initial_name: "",
                     showName: false,
                     handleClose: dialogFuncs.hideModal,
                 });
-                await MoveResource(src, dst)
+                await moveResources(sources, dst)
             } catch (e) {
                 if (e != "canceled") {
                     errorDrawerFuncs.addFromError(`Error moving resource`, e)
@@ -487,6 +492,12 @@ function withPoolMenuFuncs(WrappedComponent) {
             }
         }
 
+        function handleDragStart(e, node) {
+            const sources = selectedTargets(node).map(item => item.fullpath);
+            e.stopPropagation();
+            e.dataTransfer.setData(poolDragType, JSON.stringify(sources))
+        }
+
         async function handleDrop(e, dst) {
             const files = e.dataTransfer.files;
             if (files.length != 0) {
@@ -512,9 +523,9 @@ function withPoolMenuFuncs(WrappedComponent) {
                     use_s3: window.use_s3,
                 });
             } else {
-                let src = e.dataTransfer.getData("fullpath");
-                if (src) {
-                    await MoveResource(src, dst)
+                const paths = e.dataTransfer.getData(poolDragType);
+                if (paths) {
+                    await moveResources(JSON.parse(paths), dst)
                 }
             }
 
@@ -529,7 +540,7 @@ function withPoolMenuFuncs(WrappedComponent) {
                 sendNewCell={sendNewCell}
                 openInNotebook={openInNotebook}
                 _move_resource={_move_resource}
-                moveResource={MoveResource}
+                handleDragStart={handleDragStart}
                 _duplicate_file={_duplicate_file}
                 _add_directory={_add_directory}
                 _delete_func={_delete_func}
@@ -611,11 +622,10 @@ function PoolTreeWithContextMenu(props) {
                           }}
                           text="Rename Resource"/>
                 <MenuItem icon="inheritance"
-                          disabled={isMultiSelection}
                           onClick={async () => {
                               await props._move_resource(lprops.node)
                           }}
-                          text="Move Resource"/>
+                          text={isMultiSelection ? `Move ${selectionCount} Selected Items` : "Move Resource"}/>
                 <MenuItem icon="duplicate"
                           disabled={isMultiSelection}
                           onClick={async () => {
@@ -692,10 +702,11 @@ function PoolMenubar(props) {
         if (props.multi_select) {
             return {
                 Inspect: [
-                    {name_text: `Copy ${props.list_of_selected.length} Paths`, icon_name: "clipboard", click_handler: noArg(props._copy_func)}
+                    {name_text: `Copy ${props.list_of_selected.length} Paths`, icon_name: "clipboard", click_handler: noArg(props._copy_func), multi_select: true}
                 ],
                 Edit: [
-                    {name_text: `Delete ${props.list_of_selected.length} Selected Items`, icon_name: "trash", click_handler: noArg(props._delete_func)}
+                    {name_text: `Move ${props.list_of_selected.length} Selected Items`, icon_name: "inheritance", click_handler: noArg(props._move_resource), multi_select: true},
+                    {name_text: `Delete ${props.list_of_selected.length} Selected Items`, icon_name: "trash", click_handler: noArg(props._delete_func), multi_select: true}
                 ]
             }
         }

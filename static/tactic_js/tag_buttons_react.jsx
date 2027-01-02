@@ -4,22 +4,13 @@ import PropTypes from 'prop-types';
 
 import {Menu, MenuItem, ContextMenuPopover, Tree} from "@blueprintjs/core";
 
-import {arraysMatch, remove_duplicates, useStateAndRef} from "./utilities_react";
+import {remove_duplicates, useStateAndRef} from "./utilities_react";
 
 import {SettingsContext} from "./settings"
 import {DialogContext} from "./modal_react";
 import {SearchForm} from "./library_widgets";
 
 export {TagButtonList, get_all_parent_tags}
-
-function has_slash(tag_text) {
-    return (tag_text.search("/") != -1)
-}
-
-function get_immediate_tag_parent(the_tag) {
-    let re = /\/\w*$/;
-    return the_tag.replace(re, "")
-}
 
 function get_all_parent_tags(tag_list) {
     var ptags = [];
@@ -36,7 +27,7 @@ function get_parent_tags(the_tag) {
     if (the_tag.search("/") == -1) {
         return []
     } else {
-        let parent_tag = get_immediate_tag_parent(the_tag);
+        let parent_tag = the_tag.slice(0, the_tag.lastIndexOf("/"));
         let ptags = get_parent_tags(parent_tag);
         ptags.push(parent_tag);
         return ptags
@@ -48,7 +39,7 @@ function tag_to_list(the_tag) {
 }
 
 function TagMenu(props) {
-    let disabled = props.tagstring == "all";
+    let disabled = props.tagstring === "all" || props.tagstring === "unfocus";
     return (
         <Menu>
             <MenuItem icon="target" disabled={disabled} onClick={() => {
@@ -59,11 +50,11 @@ function TagMenu(props) {
                 props.setTagRoot("all");
                 props.setShowContextMenu(false)
             }} text="Show All Tags"/>
-            <MenuItem icon="edit" disabled={disabled} onClick={() => {
+            <MenuItem icon="edit" disabled={disabled || !props.canRename} onClick={() => {
                 props.rename_tag(props.tagstring);
                 props.setShowContextMenu(false)
             }} text="Rename"/>
-            <MenuItem icon="trash" disabled={disabled} onClick={() => {
+            <MenuItem icon="trash" disabled={disabled || !props.canDelete} onClick={() => {
                 props.delete_tag(props.tagstring);
                 props.setShowContextMenu(false);
             }} text="Delete"/>
@@ -85,20 +76,6 @@ function TagButtonList(props) {
 
     function _update_search_state(new_state) {
         setSearchString(new_state.search_string)
-    }
-
-    function _renameTagPrep(old_tag, new_tag_base) {
-        let old_tag_list = tag_to_list(old_tag);
-        let ot_length = old_tag_list.length;
-        let tag_changes = [];
-        for (let atag of props.tag_list) {
-            let atag_list = tag_to_list(atag);
-            if (arraysMatch(atag_list.slice(0, ot_length), old_tag_list)) {
-                atag_list[ot_length - 1] = new_tag_base;
-                tag_changes.push([atag, atag_list.join("/")])
-            }
-        }
-        props.doTagRename(tag_changes)
     }
 
     function _newNode(name, prelist) {
@@ -200,32 +177,20 @@ function TagButtonList(props) {
         return tree.childNodes
     }
 
-    function get_tag_base(tagstring) {
-        if (!has_slash(tagstring)) {
-            return tagstring
-        } else {
-            let re = /\/\w*$/;
-            return re.exec(tagstring)[0].slice(1)
-        }
-    }
-
     function _rename_tag(tagstring) {
-        let self = this;
-        let tag_base = get_tag_base(tagstring);
+        const baseIndex = tagstring.lastIndexOf("/") + 1;
+        const prefix = tagstring.slice(0, baseIndex);
         dialogFuncs.showModal("ModalDialog", {
-            title: `Rename tag "${tag_base}`,
-            field_title: `New name for this tag`,
-            handleSubmit: RenameTag,
-            default_value: tag_base,
-            existing_names: [],
-            checkboxes: [],
-            handleCancel: null,
+            title: `Rename tag "${tagstring}"`,
+            field_title: `New name for this tag in ${props.tagScope}`,
+            handleSubmit: name => props.doTagRename(tagstring, prefix + name),
+            default_value: tagstring.slice(baseIndex),
+            validateName: name => {
+                if (/\s|\//.test(name)) return "Tag names cannot contain spaces or slashes.";
+                if (!prefix && ["all", "unfocus"].includes(name)) return "This name is reserved by the tag tree.";
+            },
             handleClose: dialogFuncs.hideModal,
         });
-
-        function RenameTag(new_tag_base) {
-            _renameTagPrep(tagstring, new_tag_base)
-        }
     }
 
     function setTagRoot(tagstring) {
@@ -233,8 +198,7 @@ function TagButtonList(props) {
     }
 
     function _delete_tag(tagstring) {
-        const confirm_text = `Are you sure that you want to delete the tag "${tagstring}" for this resource type?`;
-        let self = this;
+        const confirm_text = `Remove the tag "${tagstring}" from ${props.tagScope}? Nested tags will be kept.`;
         dialogFuncs.showModal("ConfirmDialog", {
             title: `Delete tag "${tagstring}"`,
             text_body: confirm_text,
@@ -266,12 +230,14 @@ function TagButtonList(props) {
     tag_list = tag_list.concat(parent_tags);
     tag_list = remove_duplicates(tag_list);
     if (props.tagRoot != "all") {
-        tag_list = tag_list.filter(x => x.startsWith(props.tagRoot))
+        tag_list = tag_list.filter(x => x === props.tagRoot || x.startsWith(props.tagRoot + "/"))
     }
     tag_list = tag_list.filter(filterItem);
     tag_list.sort();
     let tree = _buildTree(tag_list);
     let tmenu = <TagMenu tagstring={contextMenuTagString}
+                         canRename={!!props.doTagRename}
+                         canDelete={!!props.doTagDelete && tlist.includes(contextMenuTagString)}
                          setShowContextMenu={setShowContextMenu}
                          delete_tag={_delete_tag}
                          setTagRoot={setTagRoot}

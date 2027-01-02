@@ -12,7 +12,7 @@ import {ErrorDrawerContext} from "./error_drawer";
 
 export {PoolTree, PoolAddressSelector, getBasename, splitFilePath, getFileParentPath, withPool, PoolContext}
 import {useSocketListener} from "./tactic_socket";
-import {PoolBreadcrumbs} from "./pool_browser";
+import {PoolBreadcrumbs, getPoolRoot} from "./pool_browser";
 
 const PoolContext = createContext({
     workingPath: null,
@@ -990,6 +990,7 @@ function PoolTree(props) {
                         sortDirection={sortDirection}
                         showSecondaryLabel={props.showSecondaryLabel}
                         handleDrop={props.handleDrop}
+                        handleDragStart={props.handleDragStart}
                         onNodeContextMenu={props.renderContextMenu ? displayContextMenu : null}
                         onNodeClick={handleNodeClick}
                         onNodeCollapse={handleNodeCollapse}
@@ -1030,9 +1031,10 @@ function PoolAddressSelector(props) {
     useEffect(() => {
         window.addEventListener("resize", resizePopover);
         setRefAcquired(false);
-        if (!props.value || props.value.includes(settingsContext.settings.workingDirectory)){
-            setCurrentRootPath(settingsContext.settings.workingDirectory);
-        }
+        const workingDirectory = settingsContext.settings.workingDirectory;
+        // The pool browser can navigate above or outside the working directory.
+        const insideWorkingDirectory = workingDirectory && (!props.value || isSameOrDescendantPath(props.value, workingDirectory));
+        setCurrentRootPath(insideWorkingDirectory ? workingDirectory : getPoolRoot(props.value));
         return (() => {
             window.removeEventListener("resize", resizePopover)
         })
@@ -1240,6 +1242,7 @@ function CustomTree(props) {
             if (node.isDirectory && props.handleDrop) {
                 return (
                     <FileDropWrapper handleDrop={props.handleDrop}
+                                     onDragStart={e => props.handleDragStart(e, node)}
                                      suppress={false}
                                      key={node.fullpath}
                                      fullpath={node.fullpath}>
@@ -1250,11 +1253,7 @@ function CustomTree(props) {
                 return (
                     <div key={node.fullpath}
                          draggable={true}
-                         onDragStart={(e) => {
-                             e.dataTransfer.setData("fullpath", node.fullpath)
-                         }}
-                         onDragEnd={() => {
-                         }}>
+                         onDragStart={e => props.handleDragStart(e, node)}>
                         {tnode}
                     </div>
                 )
@@ -1338,6 +1337,8 @@ function FileDropWrapper(props) {
     return (
         <div
             className={`drop-zone ${isDragging ? 'drag-over' : ''}`}
+            draggable={true}
+            onDragStart={props.onDragStart}
             onDragEnter={isSuppressed() ? null : handleDragEnter}
             onDragOver={isSuppressed() ? null : handleDragOver}
             onDragLeave={isSuppressed() ? null : handleDragLeave}

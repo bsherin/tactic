@@ -65,8 +65,8 @@ class ProjectTasksMixin:
     def rename_tag_in_projects_task(self, data):
         the_user = self.get_user_from_data(data)
         tag_changes = data["tag_changes"]
-        the_user.rename_tag_in_projects(tag_changes)
-        return {"success": True, "message": "Tag deleted from projects successfully."}
+        the_user.rename_tags_in_projects(tag_changes)
+        return {"success": True, "message": "Tag renamed in projects successfully."}
 
     @task_worthy
     def SaveAssistantThread(self, data):

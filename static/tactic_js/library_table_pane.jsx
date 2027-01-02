@@ -69,6 +69,10 @@ function LibraryTablePane(props) {
     if (filteredByResources()) {
         pane_class += " filtered-by-resources"
     }
+    const types = props.pStateRef.current.search_state.filterType;
+    const tagScope = types.length && types.length < res_types.length
+        ? "all " + types.map(type => type === "code" ? "code resources" : type + "s").join(", ")
+        : "all resource types";
 
     return (
         <Fragment>
@@ -84,6 +88,7 @@ function LibraryTablePane(props) {
                          overflow: "auto"
                      }}>
                     <TagButtonList tag_list={props.pStateRef.current.tag_list}
+                                   tagScope={tagScope}
                                    tagRoot={props.pStateRef.current.search_state.tagRoot}
                                    expanded_tags={props.pStateRef.current.search_state.expanded_tags}
                                    active_tag={props.pStateRef.current.search_state.active_tag}

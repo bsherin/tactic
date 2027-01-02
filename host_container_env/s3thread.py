@@ -2,7 +2,6 @@ from flask import send_file
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
-from urllib.parse import urlparse
 from typing import Iterator, List, Tuple, Optional
 from aws_helpers import get_ssm_parameter
 from aws_detection import on_aws
@@ -14,15 +13,9 @@ MAX_S3_UPLOAD_MB = int(get_ssm_parameter("MAX_S3_UPLOAD_MB", "1000"))
 log.info(f"MAX_S3_UPLOAD_MB {MAX_S3_UPLOAD_MB}", category="s3thread")
 
 def _split_s3_url(url: str) -> Tuple[str, str]:
-    # accepts s3://bucket/key or "bucket/key"
-    if url.startswith("s3://"):
-        p = urlparse(url)
-        return p.netloc, p.path.lstrip("/")
-    # bare "bucket/key"
-    parts = url.split("/", 1)
-    if len(parts) == 1:
-        return parts[0], ""
-    return parts[0], parts[1]
+    # Pool paths contain raw object keys, including literal '?' and '#'.
+    bucket, _, key = url.removeprefix("s3://").partition("/")
+    return bucket, key
 
 class BotoS3:
     def __init__(self, session: Optional[boto3.session.Session] = None):
@@ -353,39 +346,22 @@ class BotoS3:
                     return False
                 raise
 
-        def _prefix_has_any_real(bucket: str, prefix: str) -> bool:
-            """
-            True iff there is any object under prefix other than a single marker object at `prefix`.
-            """
-            resp = self.s3.list_objects_v2(Bucket=bucket, Prefix=prefix, MaxKeys=2)
-            contents = resp.get("Contents", [])
-            if not contents:
-                return False
-            if len(contents) == 1 and contents[0]["Key"] == prefix:
-                # marker-only
-                return False
-            return True
-
-        # Decide whether src is an object or a prefix
+        # A marker alone represents an empty directory. Recheck the destination
+        # here in case it changed since the selection was validated.
+        if not overwrite and self.lexists(dst_url):
+            raise FileExistsError(f"Destination exists: {dst_url}")
         src_is_object = _object_exists(sb, sk)
         src_prefix = self._as_prefix(sk or "")
-        src_is_prefix = (not src_is_object) and _prefix_has_any_real(sb, src_prefix)
+        src_is_prefix = (not src_is_object) and self.isdir(src_url)
+        if not src_is_object and not src_is_prefix:
+            raise FileNotFoundError(f"Source {src_url} does not exist.")
 
         # --- PREFIX MOVE (directory-like), even if src_url didn't end with "/"
         if (not sk) or sk.endswith("/") or src_is_prefix:
             sp = src_prefix
             dp = self._as_prefix(dk or "")
 
-            # Destination existence checks (do BEFORE creating any marker at dp)
-            if not overwrite:
-                if _prefix_has_any_real(db, dp) or _object_exists(db, dk):
-                    raise FileExistsError(f"Destination exists: {dst_url}")
-
-            # Create destination marker (UI convenience; safe even if non-empty later)
-            try:
-                self.s3.put_object(Bucket=db, Key=dp, Body=b"")
-            except Exception:
-                pass
+            self.s3.put_object(Bucket=db, Key=dp, Body=b"")
 
             token = None
             keys_to_delete = []
@@ -409,11 +385,9 @@ class BotoS3:
                 for obj in objects:
                     src_key = obj["Key"]
 
-                    # Skip directory-marker objects; we manage markers separately.
+                    # Only the top-level marker was created above. Copy nested
+                    # markers too so empty subdirectories survive a move.
                     if src_key in (sp, sp.rstrip("/")):
-                        keys_to_delete.append({"Key": src_key})
-                        continue
-                    if src_key.endswith("/") and obj.get("Size", 1) == 0:
                         keys_to_delete.append({"Key": src_key})
                         continue
 
@@ -458,10 +432,6 @@ class BotoS3:
             return True
 
         # --- SINGLE OBJECT MOVE
-        if not overwrite:
-            if _object_exists(db, dk) or _prefix_has_any_real(db, self._as_prefix(dk)):
-                raise FileExistsError(f"Destination exists: {dst_url}")
-
         self.s3.copy_object(
             Bucket=db,
             Key=dk,

@@ -188,6 +188,7 @@ function ModalDialog(props) {
     }
 
     function _submitHandler(event) {
+        event.preventDefault();
         let msg;
         if (current_value_ref.current == "") {
             msg = "An empty name is not allowed here.";
@@ -196,6 +197,11 @@ function ModalDialog(props) {
             msg = "That name already exists";
             set_warning_text(msg)
         } else {
+            const warning = props.validateName?.(current_value_ref.current);
+            if (warning) {
+                set_warning_text(warning);
+                return;
+            }
             if ((props.checkboxes != null) && (props.checkboxes.length != 0)) {
                 props.handleSubmit([current_value_ref.current, checkbox_states]);
             }

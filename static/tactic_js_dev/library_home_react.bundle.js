@@ -194088,12 +194088,9 @@ function LibraryPane(props) {
             select = _args10.length > 3 && _args10[3] !== undefined ? _args10[3] : false;
             select_by_name = _args10.length > 4 && _args10[4] !== undefined ? _args10[4] : null;
             callback = _args10.length > 5 && _args10[5] !== undefined ? _args10[5] : null;
-            search_spec = _objectSpread({}, pStateRef.current.search_state);
+            search_spec = _objectSpread(_objectSpread({}, pStateRef.current.search_state), spec_update);
             if (search_spec.active_tag == "all") {
               search_spec.active_tag = null;
-            }
-            if (spec_update) {
-              search_spec = Object.assign(search_spec, spec_update);
             }
             if (search_spec.active_tag && search_spec.active_tag[0] != "/") {
               search_spec.active_tag = "/" + search_spec.active_tag;
@@ -194128,7 +194125,7 @@ function LibraryPane(props) {
             set_tag_list(data.all_tags);
             if (callback) {
               pushCallback(callback);
-            } else if (select || pStateRef.current.select_state.selected_resource.name == "") {
+            } else if (data.num_rows > 0 && (select || pStateRef.current.select_state.selected_resource.name == "")) {
               pushCallback(function () {
                 _selectRow(row_index);
               });
@@ -194152,20 +194149,90 @@ function LibraryPane(props) {
       tag_list: tag_list
     });
   }
-  function _handleRowUpdate(_x5) {
+  function _editTag(_x5, _x6, _x7) {
+    return _editTag2.apply(this, arguments);
+  }
+  function _editTag2() {
+    _editTag2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(task, payload, updatePath) {
+      var _updatePath, _updatePath2;
+      var filterType, types, results, _pStateRef$current$se, active_tag, tagRoot, expanded_tags, search_state;
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.n) {
+          case 0:
+            filterType = pStateRef.current.search_state.filterType;
+            types = filterType.length ? filterType : res_types;
+            _context11.n = 1;
+            return Promise.allSettled(types.map(function (res_type) {
+              return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", task, _objectSpread({
+                res_type: res_type
+              }, payload));
+            }));
+          case 1:
+            results = _context11.v;
+            results.forEach(function (result, i) {
+              if (result.status === "rejected") {
+                errorDrawerFuncs.addFromError("Error editing tags in ".concat(types[i], "s"), result.reason);
+              }
+            });
+            if (!results.every(function (result) {
+              return result.status === "rejected";
+            })) {
+              _context11.n = 2;
+              break;
+            }
+            return _context11.a(2);
+          case 2:
+            _pStateRef$current$se = pStateRef.current.search_state, active_tag = _pStateRef$current$se.active_tag, tagRoot = _pStateRef$current$se.tagRoot, expanded_tags = _pStateRef$current$se.expanded_tags;
+            search_state = {
+              active_tag: (_updatePath = updatePath(active_tag)) !== null && _updatePath !== void 0 ? _updatePath : "all",
+              tagRoot: (_updatePath2 = updatePath(tagRoot)) !== null && _updatePath2 !== void 0 ? _updatePath2 : "all",
+              expanded_tags: _toConsumableArray(new Set(expanded_tags.map(updatePath).filter(Boolean)))
+            };
+            pDispatch({
+              type: "UPDATE_SEARCH_STATE",
+              search_state: search_state
+            });
+            clearSelected();
+            pushCallback(function () {
+              return _refresh_func();
+            });
+          case 3:
+            return _context11.a(2);
+        }
+      }, _callee11);
+    }));
+    return _editTag2.apply(this, arguments);
+  }
+  function _doTagDelete(tag) {
+    return _editTag("delete_tag_in_resources_task", {
+      tag: tag
+    }, function (path) {
+      return path === tag ? null : path;
+    });
+  }
+  function _doTagRename(oldTag, newTag) {
+    if (oldTag === newTag) return;
+    var rename = function rename(path) {
+      return path === oldTag || path.startsWith(oldTag + "/") ? newTag + path.slice(oldTag.length) : path;
+    };
+    return _editTag("rename_tag_in_resources_task", {
+      tag_changes: [[oldTag, newTag]]
+    }, rename);
+  }
+  function _handleRowUpdate(_x8) {
     return _handleRowUpdate2.apply(this, arguments);
   }
   function _handleRowUpdate2() {
-    _handleRowUpdate2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(res_dict) {
+    _handleRowUpdate2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(res_dict) {
       var res_name, ind, _id, event_type, the_row, selected_ind, new_selected_ind, _t2;
-      return _regenerator().w(function (_context12) {
-        while (1) switch (_context12.n) {
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.n) {
           case 0:
             res_name = res_dict.name;
             event_type = res_dict.event_type;
             delete res_dict.event_type;
             _t2 = event_type;
-            _context12.n = _t2 === "update" ? 1 : _t2 === "insert" ? 3 : _t2 === "delete" ? 5 : 6;
+            _context13.n = _t2 === "update" ? 1 : _t2 === "insert" ? 3 : _t2 === "delete" ? 5 : 6;
             break;
           case 1:
             if ("_id" in res_dict) {
@@ -194178,10 +194245,10 @@ function LibraryPane(props) {
               }
             }
             if (ind) {
-              _context12.n = 2;
+              _context13.n = 2;
               break;
             }
-            return _context12.a(2);
+            return _context13.a(2);
           case 2:
             pDispatch({
               type: "UPDATE_ROW",
@@ -194197,12 +194264,12 @@ function LibraryPane(props) {
                 }
               });
             }
-            return _context12.a(3, 7);
+            return _context13.a(3, 7);
           case 3:
-            _context12.n = 4;
+            _context13.n = 4;
             return _grabNewChunkWithRow(0, true, null, false, res_name);
           case 4:
-            return _context12.a(3, 7);
+            return _context13.a(3, 7);
           case 5:
             if ("_id" in res_dict) {
               ind = parseInt((0,_library_pane_reducer__WEBPACK_IMPORTED_MODULE_9__.get_index_from_id)(res_dict._id, pStateRef.current.data_dict));
@@ -194221,11 +194288,11 @@ function LibraryPane(props) {
               type: "DELETE_ROW",
               index: ind
             });
-            pushCallback(/*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
-              return _regenerator().w(function (_context11) {
-                while (1) switch (_context11.n) {
+            pushCallback(/*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+              return _regenerator().w(function (_context12) {
+                while (1) switch (_context12.n) {
                   case 0:
-                    _context11.n = 1;
+                    _context12.n = 1;
                     return _grabNewChunkWithRow(ind, false, null, false, null, function () {
                       if (new_selected_ind) {
                         _selectRow(new_selected_ind);
@@ -194234,17 +194301,17 @@ function LibraryPane(props) {
                       }
                     });
                   case 1:
-                    return _context11.a(2);
+                    return _context12.a(2);
                 }
-              }, _callee11);
+              }, _callee12);
             })));
-            return _context12.a(3, 7);
+            return _context13.a(3, 7);
           case 6:
-            return _context12.a(2);
+            return _context13.a(2);
           case 7:
-            return _context12.a(2);
+            return _context13.a(2);
         }
-      }, _callee12);
+      }, _callee13);
     }));
     return _handleRowUpdate2.apply(this, arguments);
   }
@@ -194261,10 +194328,10 @@ function LibraryPane(props) {
     return _saveFromSelectedResource2.apply(this, arguments);
   }
   function _saveFromSelectedResource2() {
-    _saveFromSelectedResource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
+    _saveFromSelectedResource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
       var result_dict, _t3;
-      return _regenerator().w(function (_context13) {
-        while (1) switch (_context13.n) {
+      return _regenerator().w(function (_context14) {
+        while (1) switch (_context14.n) {
           case 0:
             // This will only be called when there is a single row selected
             result_dict = {
@@ -194278,20 +194345,20 @@ function LibraryPane(props) {
             if (pStateRef.current.select_state.selected_rows[0].res_type == "tile" && "icon" in pStateRef.current.select_state.selected_resource) {
               result_dict["metadata"]["icon"] = pStateRef.current.select_state.selected_resource["icon"];
             }
-            _context13.p = 1;
-            _context13.n = 2;
+            _context14.p = 1;
+            _context14.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "save_metadata_task", result_dict);
           case 2:
-            _context13.n = 4;
+            _context14.n = 4;
             break;
           case 3:
-            _context13.p = 3;
-            _t3 = _context13.v;
+            _context14.p = 3;
+            _t3 = _context14.v;
             errorDrawerFuncs.addFromError("Error updating resource ".concat(result_dict.res_name), _t3);
           case 4:
-            return _context13.a(2);
+            return _context14.a(2);
         }
-      }, _callee13, null, [[1, 3]]);
+      }, _callee14, null, [[1, 3]]);
     }));
     return _saveFromSelectedResource2.apply(this, arguments);
   }
@@ -194350,25 +194417,25 @@ function LibraryPane(props) {
     the_types = _toConsumableArray(new Set(the_types));
     return the_types;
   }
-  function _handleRowSelection(_x6) {
+  function _handleRowSelection(_x9) {
     return _handleRowSelection2.apply(this, arguments);
   }
   function _handleRowSelection2() {
-    _handleRowSelection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(selected_rows) {
+    _handleRowSelection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15(selected_rows) {
       var sres, common_tags, other_rows, _iterator4, _step4, row_dict, new_common_tags, new_tag_list, _iterator5, _step5, tag, multi_select_list, multi_select_types, new_selected_resource, _row_dict;
-      return _regenerator().w(function (_context14) {
-        while (1) switch (_context14.n) {
+      return _regenerator().w(function (_context15) {
+        while (1) switch (_context15.n) {
           case 0:
             if (pStateRef.current.select_state.multi_select) {
-              _context14.n = 1;
+              _context15.n = 1;
               break;
             }
             sres = pStateRef.current.select_state.selected_resource;
             if (!(sres.name != "" && get_data_dict_entry(sres.name, sres.res_type) && sres.notes != get_data_dict_entry(sres.name, sres.res_type).notes)) {
-              _context14.n = 1;
+              _context15.n = 1;
               break;
             }
-            _context14.n = 1;
+            _context15.n = 1;
             return _saveFromSelectedResource();
           case 1:
             if (selected_rows.length > 1) {
@@ -194436,9 +194503,9 @@ function LibraryPane(props) {
               });
             }
           case 2:
-            return _context14.a(2);
+            return _context15.a(2);
         }
-      }, _callee14);
+      }, _callee15);
     }));
     return _handleRowSelection2.apply(this, arguments);
   }
@@ -194485,24 +194552,24 @@ function LibraryPane(props) {
     };
     _update_search_state(spec_update);
   }
-  function _selectRow(_x7) {
+  function _selectRow(_x0) {
     return _selectRow2.apply(this, arguments);
   }
   function _selectRow2() {
-    _selectRow2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15(new_index) {
-      return _regenerator().w(function (_context15) {
-        while (1) switch (_context15.n) {
+    _selectRow2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16(new_index) {
+      return _regenerator().w(function (_context16) {
+        while (1) switch (_context16.n) {
           case 0:
             if (Object.keys(pStateRef.current.data_dict).includes(String(new_index))) {
-              _context15.n = 2;
+              _context16.n = 2;
               break;
             }
-            _context15.n = 1;
+            _context16.n = 1;
             return _grabNewChunkWithRow(new_index, false, null, false, null, function () {
               _selectRow(new_index);
             });
           case 1:
-            _context15.n = 3;
+            _context16.n = 3;
             break;
           case 2:
             pDispatch({
@@ -194517,32 +194584,32 @@ function LibraryPane(props) {
               }
             });
           case 3:
-            return _context15.a(2);
+            return _context16.a(2);
         }
-      }, _callee15);
+      }, _callee16);
     }));
     return _selectRow2.apply(this, arguments);
   }
-  function _open_raw(_x8) {
+  function _open_raw(_x1) {
     return _open_raw2.apply(this, arguments);
   }
   function _open_raw2() {
-    _open_raw2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16(selected_resource) {
+    _open_raw2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17(selected_resource) {
       var data, html, blob, url;
-      return _regenerator().w(function (_context16) {
-        while (1) switch (_context16.n) {
+      return _regenerator().w(function (_context17) {
+        while (1) switch (_context17.n) {
           case 0:
             statusFuncs.clearStatus();
             if (!(selected_resource.type == "freeform")) {
-              _context16.n = 2;
+              _context17.n = 2;
               break;
             }
-            _context16.n = 1;
+            _context17.n = 1;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "open_raw", {
               collection_name: selected_resource.name
             });
           case 1:
-            data = _context16.v;
+            data = _context17.v;
             html = data["the_html"];
             blob = new Blob([html], {
               type: "text/html"
@@ -194550,38 +194617,38 @@ function LibraryPane(props) {
             url = URL.createObjectURL(blob);
             window.open(url, "_blank");
             // window.open($SCRIPT_ROOT + "/open_raw/" + selected_resource.name)
-            _context16.n = 3;
+            _context17.n = 3;
             break;
           case 2:
             statusFuncs.statusMessage("Only Freeform documents can be raw opened", 5);
           case 3:
-            return _context16.a(2);
+            return _context17.a(2);
         }
-      }, _callee16);
+      }, _callee17);
     }));
     return _open_raw2.apply(this, arguments);
   }
-  function _view_resource(_x9) {
+  function _view_resource(_x10) {
     return _view_resource2.apply(this, arguments);
   }
   function _view_resource2() {
-    _view_resource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17(selected_resource) {
+    _view_resource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18(selected_resource) {
       var the_view,
         force_new_tab,
         resource_name,
-        _args17 = arguments;
-      return _regenerator().w(function (_context17) {
-        while (1) switch (_context17.n) {
+        _args18 = arguments;
+      return _regenerator().w(function (_context18) {
+        while (1) switch (_context18.n) {
           case 0:
-            the_view = _args17.length > 1 && _args17[1] !== undefined ? _args17[1] : null;
-            force_new_tab = _args17.length > 2 && _args17[2] !== undefined ? _args17[2] : false;
+            the_view = _args18.length > 1 && _args18[1] !== undefined ? _args18[1] : null;
+            force_new_tab = _args18.length > 2 && _args18[2] !== undefined ? _args18[2] : false;
             resource_name = selected_resource.name;
             statusFuncs.setStatus({
               show_spinner: true,
               status_message: "Opening ..."
             });
             if (!(window.in_context && !force_new_tab)) {
-              _context17.n = 1;
+              _context18.n = 1;
               break;
             }
             try {
@@ -194590,7 +194657,7 @@ function LibraryPane(props) {
               statusFuncs.clearStatus();
               errorDrawerFuncs.addFromError("Error viewing resource ".concat(resource_name), e);
             }
-            _context17.n = 3;
+            _context18.n = 3;
             break;
           case 1:
             if (the_view == null) {
@@ -194598,16 +194665,16 @@ function LibraryPane(props) {
             }
             statusFuncs.clearStatus();
             if (!(the_view == null)) {
-              _context17.n = 2;
+              _context18.n = 2;
               break;
             }
-            return _context17.a(2);
+            return _context18.a(2);
           case 2:
             window.open($SCRIPT_ROOT + the_view + resource_name);
           case 3:
-            return _context17.a(2);
+            return _context18.a(2);
         }
-      }, _callee17);
+      }, _callee18);
     }));
     return _view_resource2.apply(this, arguments);
   }
@@ -194615,7 +194682,7 @@ function LibraryPane(props) {
     return _duplicate_func2.apply(this, arguments);
   }
   function _duplicate_func2() {
-    _duplicate_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+    _duplicate_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
       var row,
         the_row,
         res_name,
@@ -194623,23 +194690,23 @@ function LibraryPane(props) {
         data,
         new_name,
         result_dict,
-        _args18 = arguments,
+        _args19 = arguments,
         _t4;
-      return _regenerator().w(function (_context18) {
-        while (1) switch (_context18.n) {
+      return _regenerator().w(function (_context19) {
+        while (1) switch (_context19.n) {
           case 0:
-            row = _args18.length > 0 && _args18[0] !== undefined ? _args18[0] : null;
+            row = _args19.length > 0 && _args19[0] !== undefined ? _args19[0] : null;
             the_row = row ? row : pStateRef.current.select_state.selected_resource;
             res_name = the_row.name;
             res_type = the_row.res_type;
-            _context18.p = 1;
-            _context18.n = 2;
+            _context19.p = 1;
+            _context19.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_task", {
               res_type: res_type
             });
           case 2:
-            data = _context18.v;
-            _context18.n = 3;
+            data = _context19.v;
+            _context19.n = 3;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "Duplicate ".concat(res_type),
               field_title: "New Name",
@@ -194649,39 +194716,39 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 3:
-            new_name = _context18.v;
+            new_name = _context19.v;
             result_dict = {
               "new_res_name": new_name,
               "res_to_copy": res_name,
               "is_repository": false,
               "res_type": res_type
             };
-            _context18.n = 4;
+            _context19.n = 4;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_duplicate_resource_task", result_dict);
           case 4:
-            _context18.n = 6;
+            _context19.n = 6;
             break;
           case 5:
-            _context18.p = 5;
-            _t4 = _context18.v;
+            _context19.p = 5;
+            _t4 = _context19.v;
             if (_t4 != "canceled") {
               errorDrawerFuncs.addFromError("Error duplicating resource ".concat(res_name), _t4);
             }
           case 6:
-            return _context18.a(2);
+            return _context19.a(2);
         }
-      }, _callee18, null, [[1, 5]]);
+      }, _callee19, null, [[1, 5]]);
     }));
     return _duplicate_func2.apply(this, arguments);
   }
-  function _delete_func(_x0) {
+  function _delete_func(_x11) {
     return _delete_func2.apply(this, arguments);
   }
   function _delete_func2() {
-    _delete_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(resource) {
+    _delete_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(resource) {
       var res_list, confirm_text, _res_name, first_index, _iterator6, _step6, row, ind, _t5;
-      return _regenerator().w(function (_context19) {
-        while (1) switch (_context19.n) {
+      return _regenerator().w(function (_context20) {
+        while (1) switch (_context20.n) {
           case 0:
             res_list = resource ? [resource] : pStateRef.current.select_state.selected_rows;
             if (res_list.length == 1) {
@@ -194705,8 +194772,8 @@ function LibraryPane(props) {
             } finally {
               _iterator6.f();
             }
-            _context19.p = 1;
-            _context19.n = 2;
+            _context20.p = 1;
+            _context20.n = 2;
             return dialogFuncs.showModalPromise("ConfirmDialog", {
               title: "Delete resources",
               text_body: confirm_text,
@@ -194715,23 +194782,23 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            _context19.n = 3;
+            _context20.n = 3;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "delete_resource_list_task", {
               "resource_list": res_list
             });
           case 3:
-            _context19.n = 5;
+            _context20.n = 5;
             break;
           case 4:
-            _context19.p = 4;
-            _t5 = _context19.v;
+            _context20.p = 4;
+            _t5 = _context20.v;
             if (_t5 != "canceled") {
               errorDrawerFuncs.addFromError("Error duplicating resource ".concat(res_name), _t5);
             }
           case 5:
-            return _context19.a(2);
+            return _context20.a(2);
         }
-      }, _callee19, null, [[1, 4]]);
+      }, _callee20, null, [[1, 4]]);
     }));
     return _delete_func2.apply(this, arguments);
   }
@@ -194739,7 +194806,7 @@ function LibraryPane(props) {
     return _rename_func2.apply(this, arguments);
   }
   function _rename_func2() {
-    _rename_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20() {
+    _rename_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
       var row,
         res_type,
         res_name,
@@ -194747,12 +194814,12 @@ function LibraryPane(props) {
         res_names,
         index,
         new_name,
-        _args20 = arguments,
+        _args21 = arguments,
         _t6;
-      return _regenerator().w(function (_context20) {
-        while (1) switch (_context20.n) {
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.n) {
           case 0:
-            row = _args20.length > 0 && _args20[0] !== undefined ? _args20[0] : null;
+            row = _args21.length > 0 && _args21[0] !== undefined ? _args21[0] : null;
             if (!row) {
               res_type = pStateRef.current.select_state.selected_resource.res_type;
               res_name = pStateRef.current.select_state.selected_resource.name;
@@ -194760,19 +194827,19 @@ function LibraryPane(props) {
               res_type = row.res_type;
               res_name = row.name;
             }
-            _context20.p = 1;
-            _context20.n = 2;
+            _context21.p = 1;
+            _context21.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_task", {
               res_type: res_type
             });
           case 2:
-            data = _context20.v;
+            data = _context21.v;
             res_names = data["res_names"];
             index = res_names.indexOf(res_name);
             if (index >= 0) {
               res_names.splice(index, 1);
             }
-            _context20.n = 3;
+            _context21.n = 3;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "Rename ".concat(res_type),
               field_title: "New Name",
@@ -194782,26 +194849,26 @@ function LibraryPane(props) {
               checkboxes: []
             });
           case 3:
-            new_name = _context20.v;
-            _context20.n = 4;
+            new_name = _context21.v;
+            _context21.n = 4;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "rename_resource_task", {
               old_name: res_name,
               res_type: res_type,
               new_name: new_name
             });
           case 4:
-            _context20.n = 6;
+            _context21.n = 6;
             break;
           case 5:
-            _context20.p = 5;
-            _t6 = _context20.v;
+            _context21.p = 5;
+            _t6 = _context21.v;
             if (_t6 != "canceled") {
               errorDrawerFuncs.addFromError("Error renaming resource ".concat(res_name), _t6);
             }
           case 6:
-            return _context20.a(2);
+            return _context21.a(2);
         }
-      }, _callee20, null, [[1, 5]]);
+      }, _callee21, null, [[1, 5]]);
     }));
     return _rename_func2.apply(this, arguments);
   }
@@ -194809,88 +194876,13 @@ function LibraryPane(props) {
     return _repository_copy_func2.apply(this, arguments);
   }
   function _repository_copy_func2() {
-    _repository_copy_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+    _repository_copy_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
       var res_type, res_name, data, new_name, result_dict, _result_dict, _t7, _t8;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.n) {
-          case 0:
-            if (pStateRef.current.select_state.multi_select) {
-              _context21.n = 6;
-              break;
-            }
-            res_type = pStateRef.current.select_state.selected_resource.res_type;
-            res_name = pStateRef.current.select_state.selected_resource.name;
-            _context21.p = 1;
-            _context21.n = 2;
-            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_task", {
-              res_type: res_type
-            });
-          case 2:
-            data = _context21.v;
-            _context21.n = 3;
-            return dialogFuncs.showModalPromise("ModalDialog", {
-              title: "Import ".concat(res_type),
-              field_title: "New Name",
-              default_value: res_name,
-              existing_names: data.res_names,
-              checkboxes: [],
-              handleClose: dialogFuncs.hideModal
-            });
-          case 3:
-            new_name = _context21.v;
-            result_dict = {
-              "res_type": res_type,
-              "res_name": res_name,
-              "new_res_name": new_name
-            };
-            _context21.n = 4;
-            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "copy_from_repository_task", result_dict);
-          case 4:
-            statusFuncs.statusMessage("Imported Resource ".concat(res_name));
-            return _context21.a(2, res_name);
-          case 5:
-            _context21.p = 5;
-            _t7 = _context21.v;
-            if (_t7 != "canceled") {
-              errorDrawerFuncs.addFromError("Error getting resources names", _t7);
-            }
-            _context21.n = 11;
-            break;
-          case 6:
-            _result_dict = {
-              "selected_rows": pStateRef.current.select_state.selected_rows
-            };
-            _context21.p = 7;
-            _context21.n = 8;
-            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "copy_from_repository_task", _result_dict);
-          case 8:
-            statusFuncs.statusMessage("Imported Resources");
-            _context21.n = 10;
-            break;
-          case 9:
-            _context21.p = 9;
-            _t8 = _context21.v;
-            errorDrawerFuncs.addFromError("Error importing resources", _t8);
-          case 10:
-            return _context21.a(2, "");
-          case 11:
-            return _context21.a(2);
-        }
-      }, _callee21, null, [[7, 9], [1, 5]]);
-    }));
-    return _repository_copy_func2.apply(this, arguments);
-  }
-  function _send_repository_func() {
-    return _send_repository_func2.apply(this, arguments);
-  }
-  function _send_repository_func2() {
-    _send_repository_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
-      var res_type, res_name, data, new_name, result_dict, _result_dict2, _t9, _t0;
       return _regenerator().w(function (_context22) {
         while (1) switch (_context22.n) {
           case 0:
             if (pStateRef.current.select_state.multi_select) {
-              _context22.n = 7;
+              _context22.n = 6;
               break;
             }
             res_type = pStateRef.current.select_state.selected_resource.res_type;
@@ -194898,15 +194890,14 @@ function LibraryPane(props) {
             _context22.p = 1;
             _context22.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_task", {
-              res_type: res_type,
-              is_repository: true
+              res_type: res_type
             });
           case 2:
             data = _context22.v;
             _context22.n = 3;
             return dialogFuncs.showModalPromise("ModalDialog", {
-              title: "Share ".concat(res_type),
-              field_title: "New ".concat(res_type, " Name"),
+              title: "Import ".concat(res_type),
+              field_title: "New Name",
               default_value: res_name,
               existing_names: data.res_names,
               checkboxes: [],
@@ -194920,41 +194911,117 @@ function LibraryPane(props) {
               "new_res_name": new_name
             };
             _context22.n = 4;
+            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "copy_from_repository_task", result_dict);
+          case 4:
+            statusFuncs.statusMessage("Imported Resource ".concat(res_name));
+            return _context22.a(2, res_name);
+          case 5:
+            _context22.p = 5;
+            _t7 = _context22.v;
+            if (_t7 != "canceled") {
+              errorDrawerFuncs.addFromError("Error getting resources names", _t7);
+            }
+            _context22.n = 11;
+            break;
+          case 6:
+            _result_dict = {
+              "selected_rows": pStateRef.current.select_state.selected_rows
+            };
+            _context22.p = 7;
+            _context22.n = 8;
+            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "copy_from_repository_task", _result_dict);
+          case 8:
+            statusFuncs.statusMessage("Imported Resources");
+            _context22.n = 10;
+            break;
+          case 9:
+            _context22.p = 9;
+            _t8 = _context22.v;
+            errorDrawerFuncs.addFromError("Error importing resources", _t8);
+          case 10:
+            return _context22.a(2, "");
+          case 11:
+            return _context22.a(2);
+        }
+      }, _callee22, null, [[7, 9], [1, 5]]);
+    }));
+    return _repository_copy_func2.apply(this, arguments);
+  }
+  function _send_repository_func() {
+    return _send_repository_func2.apply(this, arguments);
+  }
+  function _send_repository_func2() {
+    _send_repository_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
+      var res_type, res_name, data, new_name, result_dict, _result_dict2, _t9, _t0;
+      return _regenerator().w(function (_context23) {
+        while (1) switch (_context23.n) {
+          case 0:
+            if (pStateRef.current.select_state.multi_select) {
+              _context23.n = 7;
+              break;
+            }
+            res_type = pStateRef.current.select_state.selected_resource.res_type;
+            res_name = pStateRef.current.select_state.selected_resource.name;
+            _context23.p = 1;
+            _context23.n = 2;
+            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_task", {
+              res_type: res_type,
+              is_repository: true
+            });
+          case 2:
+            data = _context23.v;
+            _context23.n = 3;
+            return dialogFuncs.showModalPromise("ModalDialog", {
+              title: "Share ".concat(res_type),
+              field_title: "New ".concat(res_type, " Name"),
+              default_value: res_name,
+              existing_names: data.res_names,
+              checkboxes: [],
+              handleClose: dialogFuncs.hideModal
+            });
+          case 3:
+            new_name = _context23.v;
+            result_dict = {
+              "res_type": res_type,
+              "res_name": res_name,
+              "new_res_name": new_name
+            };
+            _context23.n = 4;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", 'send_to_repository_task', result_dict);
           case 4:
             statusFuncs.statusMessage("Shared resource ".concat(res_name));
-            _context22.n = 6;
+            _context23.n = 6;
             break;
           case 5:
-            _context22.p = 5;
-            _t9 = _context22.v;
+            _context23.p = 5;
+            _t9 = _context23.v;
             if (_t9 != "canceled") {
               errorDrawerFuncs.addFromError("Error sharing resource ".concat(res_name), _t9);
             }
           case 6:
-            _context22.n = 12;
+            _context23.n = 12;
             break;
           case 7:
             _result_dict2 = {
               "selected_rows": pStateRef.current.select_state.selected_rows
             };
-            _context22.p = 8;
-            _context22.n = 9;
+            _context23.p = 8;
+            _context23.n = 9;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", 'send_to_repository_task', _result_dict2);
           case 9:
             statusFuncs.statusMessage("Shared resources");
-            _context22.n = 11;
+            _context23.n = 11;
             break;
           case 10:
-            _context22.p = 10;
-            _t0 = _context22.v;
+            _context23.p = 10;
+            _t0 = _context23.v;
             errorDrawerFuncs.addFromError("Error sharing resources", _t0);
           case 11:
-            return _context22.a(2, "");
+            return _context23.a(2, "");
           case 12:
-            return _context22.a(2);
+            return _context23.a(2);
         }
-      }, _callee22, null, [[8, 10], [1, 5]]);
+      }, _callee23, null, [[8, 10], [1, 5]]);
     }));
     return _send_repository_func2.apply(this, arguments);
   }
@@ -194962,19 +195029,19 @@ function LibraryPane(props) {
     return _refresh_func2.apply(this, arguments);
   }
   function _refresh_func2() {
-    _refresh_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23() {
+    _refresh_func2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24() {
       var callback,
-        _args23 = arguments;
-      return _regenerator().w(function (_context23) {
-        while (1) switch (_context23.n) {
+        _args24 = arguments;
+      return _regenerator().w(function (_context24) {
+        while (1) switch (_context24.n) {
           case 0:
-            callback = _args23.length > 0 && _args23[0] !== undefined ? _args23[0] : null;
-            _context23.n = 1;
+            callback = _args24.length > 0 && _args24[0] !== undefined ? _args24[0] : null;
+            _context24.n = 1;
             return _grabNewChunkWithRow(0, true, null, true, callback);
           case 1:
-            return _context23.a(2);
+            return _context24.a(2);
         }
-      }, _callee23);
+      }, _callee24);
     }));
     return _refresh_func2.apply(this, arguments);
   }
@@ -194982,9 +195049,9 @@ function LibraryPane(props) {
     return _new_notebook2.apply(this, arguments);
   }
   function _new_notebook2() {
-    _new_notebook2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24() {
-      return _regenerator().w(function (_context24) {
-        while (1) switch (_context24.n) {
+    _new_notebook2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25() {
+      return _regenerator().w(function (_context25) {
+        while (1) switch (_context25.n) {
           case 0:
             if (window.in_context) {
               try {
@@ -194996,9 +195063,9 @@ function LibraryPane(props) {
               window.open("".concat($SCRIPT_ROOT, "/new_notebook"));
             }
           case 1:
-            return _context24.a(2);
+            return _context25.a(2);
         }
-      }, _callee24);
+      }, _callee25);
     }));
     return _new_notebook2.apply(this, arguments);
   }
@@ -195006,9 +195073,9 @@ function LibraryPane(props) {
     return _new_project2.apply(this, arguments);
   }
   function _new_project2() {
-    _new_project2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25() {
-      return _regenerator().w(function (_context25) {
-        while (1) switch (_context25.n) {
+    _new_project2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26() {
+      return _regenerator().w(function (_context26) {
+        while (1) switch (_context26.n) {
           case 0:
             if (window.in_context) {
               try {
@@ -195020,9 +195087,9 @@ function LibraryPane(props) {
               window.open("".concat($SCRIPT_ROOT, "/new_project"));
             }
           case 1:
-            return _context25.a(2);
+            return _context26.a(2);
         }
-      }, _callee25);
+      }, _callee26);
     }));
     return _new_project2.apply(this, arguments);
   }
@@ -195030,14 +195097,14 @@ function LibraryPane(props) {
     return _downloadJupyter2.apply(this, arguments);
   }
   function _downloadJupyter2() {
-    _downloadJupyter2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26() {
+    _downloadJupyter2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27() {
       var res_name, new_name, _t1;
-      return _regenerator().w(function (_context26) {
-        while (1) switch (_context26.n) {
+      return _regenerator().w(function (_context27) {
+        while (1) switch (_context27.n) {
           case 0:
             res_name = pStateRef.current.select_state.selected_resource.name;
-            _context26.p = 1;
-            _context26.n = 2;
+            _context27.p = 1;
+            _context27.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "Download Notebook as Jupyter Notebook",
               field_title: "New File Name",
@@ -195047,18 +195114,18 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context26.v;
+            new_name = _context27.v;
             window.open("".concat($SCRIPT_ROOT, "/download_jupyter/") + res_name + "/" + new_name);
-            _context26.n = 4;
+            _context27.n = 4;
             break;
           case 3:
-            _context26.p = 3;
-            _t1 = _context26.v;
+            _context27.p = 3;
+            _t1 = _context27.v;
             errorDrawerFuncs.addFromError("Error downloading jupyter notebook", _t1);
           case 4:
-            return _context26.a(2);
+            return _context27.a(2);
         }
-      }, _callee26, null, [[1, 3]]);
+      }, _callee27, null, [[1, 3]]);
     }));
     return _downloadJupyter2.apply(this, arguments);
   }
@@ -195092,24 +195159,24 @@ function LibraryPane(props) {
     return _combineCollections2.apply(this, arguments);
   }
   function _combineCollections2() {
-    _combineCollections2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27() {
+    _combineCollections2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28() {
       var res_name, data, other_name, _data, new_name, _t10, _t11;
-      return _regenerator().w(function (_context27) {
-        while (1) switch (_context27.n) {
+      return _regenerator().w(function (_context28) {
+        while (1) switch (_context28.n) {
           case 0:
             res_name = pStateRef.current.select_state.selected_resource.name;
             if (pStateRef.current.select_state.multi_select) {
-              _context27.n = 7;
+              _context28.n = 7;
               break;
             }
-            _context27.p = 1;
-            _context27.n = 2;
+            _context28.p = 1;
+            _context28.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_tasks", {
               res_type: "collection"
             });
           case 2:
-            data = _context27.v;
-            _context27.n = 3;
+            data = _context28.v;
+            _context28.n = 3;
             return dialogFuncs.showModalPromise("SelectDialog", {
               title: "Select a new collection to combine with " + res_name,
               select_label: "Collection to Combine",
@@ -195119,10 +195186,10 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 3:
-            other_name = _context27.v;
+            other_name = _context28.v;
             statusFuncs.startSpinner();
             // const target = `combine_collections/${res_name}/${other_name}`;
-            _context27.n = 4;
+            _context28.n = 4;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "combine_collections_task", {
               base_collection_name: res_name,
               collection_to_add: other_name
@@ -195130,27 +195197,27 @@ function LibraryPane(props) {
           case 4:
             statusFuncs.stopSpinner();
             statusFuncs.statusMessage("Combined Collections");
-            _context27.n = 6;
+            _context28.n = 6;
             break;
           case 5:
-            _context27.p = 5;
-            _t10 = _context27.v;
+            _context28.p = 5;
+            _t10 = _context28.v;
             if (_t10 != "canceled") {
               errorDrawerFuncs.addFromError("Error combining collections", _t10);
             }
             statusFuncs.stopSpinner();
           case 6:
-            _context27.n = 12;
+            _context28.n = 12;
             break;
           case 7:
-            _context27.p = 7;
-            _context27.n = 8;
+            _context28.p = 7;
+            _context28.n = 8;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_resource_names_tasks", {
               res_type: "collection"
             });
           case 8:
-            _data = _context27.v;
-            _context27.n = 9;
+            _data = _context28.v;
+            _context28.n = 9;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "Combine Collections",
               field_title: "Name for combined collection",
@@ -195160,26 +195227,26 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 9:
-            new_name = _context27.v;
-            _context27.n = 10;
+            new_name = _context28.v;
+            _context28.n = 10;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "combine_to_new_collection", {
               "original_collections": pStateRef.current.select_state.list_of_selected,
               "new_name": new_name
             });
           case 10:
-            _context27.n = 12;
+            _context28.n = 12;
             break;
           case 11:
-            _context27.p = 11;
-            _t11 = _context27.v;
+            _context28.p = 11;
+            _t11 = _context28.v;
             if (_t11 != "canceled") {
               errorDrawerFuncs.addFromError("Error combining collections", _t11);
             }
             statusFuncs.stopSpinner();
           case 12:
-            return _context27.a(2);
+            return _context28.a(2);
         }
-      }, _callee27, null, [[7, 11], [1, 5]]);
+      }, _callee28, null, [[7, 11], [1, 5]]);
     }));
     return _combineCollections2.apply(this, arguments);
   }
@@ -195187,19 +195254,19 @@ function LibraryPane(props) {
     return _downloadCollection2.apply(this, arguments);
   }
   function _downloadCollection2() {
-    _downloadCollection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28() {
+    _downloadCollection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29() {
       var resource_name,
         res_name,
         new_name,
-        _args28 = arguments,
+        _args29 = arguments,
         _t12;
-      return _regenerator().w(function (_context28) {
-        while (1) switch (_context28.n) {
+      return _regenerator().w(function (_context29) {
+        while (1) switch (_context29.n) {
           case 0:
-            resource_name = _args28.length > 0 && _args28[0] !== undefined ? _args28[0] : null;
+            resource_name = _args29.length > 0 && _args29[0] !== undefined ? _args29[0] : null;
             res_name = resource_name ? resource_name : pStateRef.current.select_state.selected_resource.name;
-            _context28.p = 1;
-            _context28.n = 2;
+            _context29.p = 1;
+            _context29.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "Download Collection",
               field_title: "New File Name",
@@ -195209,20 +195276,20 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context28.v;
+            new_name = _context29.v;
             window.open("".concat($SCRIPT_ROOT, "/download_collection/") + res_name + "/" + new_name);
-            _context28.n = 4;
+            _context29.n = 4;
             break;
           case 3:
-            _context28.p = 3;
-            _t12 = _context28.v;
+            _context29.p = 3;
+            _t12 = _context29.v;
             if (_t12 != "canceled") {
               errorDrawerFuncs.addFromError("Error combing collections", _t12);
             }
           case 4:
-            return _context28.a(2);
+            return _context29.a(2);
         }
-      }, _callee28, null, [[1, 3]]);
+      }, _callee29, null, [[1, 3]]);
     }));
     return _downloadCollection2.apply(this, arguments);
   }
@@ -195249,24 +195316,24 @@ function LibraryPane(props) {
       handleCancel: null
     });
   }
-  function _import_collection(_x1, _x10, _x11, _x12) {
+  function _import_collection(_x12, _x13, _x14, _x15) {
     return _import_collection2.apply(this, arguments);
   }
   function _import_collection2() {
-    _import_collection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29(myDropZone, setCurrentUrl, new_name, check_results) {
+    _import_collection2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30(myDropZone, setCurrentUrl, new_name, check_results) {
       var csv_options,
         doc_type,
         data,
         new_url,
-        _args29 = arguments,
+        _args30 = arguments,
         _t13;
-      return _regenerator().w(function (_context29) {
-        while (1) switch (_context29.n) {
+      return _regenerator().w(function (_context30) {
+        while (1) switch (_context30.n) {
           case 0:
-            csv_options = _args29.length > 4 && _args29[4] !== undefined ? _args29[4] : null;
+            csv_options = _args30.length > 4 && _args30[4] !== undefined ? _args30[4] : null;
             doc_type = check_results["import_as_freeform"] ? "freeform" : "table";
-            _context29.p = 1;
-            _context29.n = 2;
+            _context30.p = 1;
+            _context30.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_empty_collection_task", {
               "collection_name": new_name,
               "doc_type": doc_type,
@@ -195274,31 +195341,31 @@ function LibraryPane(props) {
               "csv_options": csv_options
             });
           case 2:
-            data = _context29.v;
+            data = _context30.v;
             if (data.success) {
-              _context29.n = 3;
+              _context30.n = 3;
               break;
             }
             errorDrawerFuncs.addErrorDrawerEntry({
               title: "Error creating collection",
               content: data.message
             });
-            return _context29.a(2);
+            return _context30.a(2);
           case 3:
             new_url = "append_documents_to_collection/".concat(new_name, "/").concat(doc_type, "/").concat(props.library_id);
             myDropZone.options.url = new_url;
             setCurrentUrl(new_url);
             myDropZone.processQueue();
-            _context29.n = 5;
+            _context30.n = 5;
             break;
           case 4:
-            _context29.p = 4;
-            _t13 = _context29.v;
+            _context30.p = 4;
+            _t13 = _context30.v;
             errorDrawerFuncs.addFromError("Error importing document", _t13);
           case 5:
-            return _context29.a(2);
+            return _context30.a(2);
         }
-      }, _callee29, null, [[1, 4]]);
+      }, _callee30, null, [[1, 4]]);
     }));
     return _import_collection2.apply(this, arguments);
   }
@@ -195323,46 +195390,11 @@ function LibraryPane(props) {
     return _load_tile2.apply(this, arguments);
   }
   function _load_tile2() {
-    _load_tile2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30() {
-      var resource,
-        res_name,
-        _args30 = arguments,
-        _t14;
-      return _regenerator().w(function (_context30) {
-        while (1) switch (_context30.n) {
-          case 0:
-            resource = _args30.length > 0 && _args30[0] !== undefined ? _args30[0] : null;
-            res_name = resource ? resource.name : pStateRef.current.select_state.selected_resource.name;
-            _context30.p = 1;
-            _context30.n = 2;
-            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "load_tile_module_task", {
-              "tile_module_name": res_name,
-              "user_id": window.user_id
-            });
-          case 2:
-            statusFuncs.statusMessage("Loaded tile ".concat(res_name));
-            _context30.n = 4;
-            break;
-          case 3:
-            _context30.p = 3;
-            _t14 = _context30.v;
-            errorDrawerFuncs.addFromError("Error loading tile", _t14);
-          case 4:
-            return _context30.a(2);
-        }
-      }, _callee30, null, [[1, 3]]);
-    }));
-    return _load_tile2.apply(this, arguments);
-  }
-  function _unload_module() {
-    return _unload_module2.apply(this, arguments);
-  }
-  function _unload_module2() {
-    _unload_module2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee31() {
+    _load_tile2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee31() {
       var resource,
         res_name,
         _args31 = arguments,
-        _t15;
+        _t14;
       return _regenerator().w(function (_context31) {
         while (1) switch (_context31.n) {
           case 0:
@@ -195370,21 +195402,56 @@ function LibraryPane(props) {
             res_name = resource ? resource.name : pStateRef.current.select_state.selected_resource.name;
             _context31.p = 1;
             _context31.n = 2;
+            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "load_tile_module_task", {
+              "tile_module_name": res_name,
+              "user_id": window.user_id
+            });
+          case 2:
+            statusFuncs.statusMessage("Loaded tile ".concat(res_name));
+            _context31.n = 4;
+            break;
+          case 3:
+            _context31.p = 3;
+            _t14 = _context31.v;
+            errorDrawerFuncs.addFromError("Error loading tile", _t14);
+          case 4:
+            return _context31.a(2);
+        }
+      }, _callee31, null, [[1, 3]]);
+    }));
+    return _load_tile2.apply(this, arguments);
+  }
+  function _unload_module() {
+    return _unload_module2.apply(this, arguments);
+  }
+  function _unload_module2() {
+    _unload_module2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee32() {
+      var resource,
+        res_name,
+        _args32 = arguments,
+        _t15;
+      return _regenerator().w(function (_context32) {
+        while (1) switch (_context32.n) {
+          case 0:
+            resource = _args32.length > 0 && _args32[0] !== undefined ? _args32[0] : null;
+            res_name = resource ? resource.name : pStateRef.current.select_state.selected_resource.name;
+            _context32.p = 1;
+            _context32.n = 2;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "unload_one_module_task", {
               "tile_module_name": res_name
             });
           case 2:
             statusFuncs.statusMessage("Tile unloaded");
-            _context31.n = 4;
+            _context32.n = 4;
             break;
           case 3:
-            _context31.p = 3;
-            _t15 = _context31.v;
+            _context32.p = 3;
+            _t15 = _context32.v;
             errorDrawerFuncs.addFromError("Error unloading tile", _t15);
           case 4:
-            return _context31.a(2);
+            return _context32.a(2);
         }
-      }, _callee31, null, [[1, 3]]);
+      }, _callee32, null, [[1, 3]]);
     }));
     return _unload_module2.apply(this, arguments);
   }
@@ -195392,44 +195459,44 @@ function LibraryPane(props) {
     return _unload_all_tiles2.apply(this, arguments);
   }
   function _unload_all_tiles2() {
-    _unload_all_tiles2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee32() {
+    _unload_all_tiles2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee33() {
       var _t16;
-      return _regenerator().w(function (_context32) {
-        while (1) switch (_context32.n) {
-          case 0:
-            _context32.p = 0;
-            _context32.n = 1;
-            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "unload_all_tiles_task", {});
-          case 1:
-            statusFuncs.statusMessage("Unloaded all tiles");
-            _context32.n = 3;
-            break;
-          case 2:
-            _context32.p = 2;
-            _t16 = _context32.v;
-            errorDrawerFuncs.addFromError("Error unloading tiles", _t16);
-          case 3:
-            return _context32.a(2);
-        }
-      }, _callee32, null, [[0, 2]]);
-    }));
-    return _unload_all_tiles2.apply(this, arguments);
-  }
-  function _new_in_creator(_x13) {
-    return _new_in_creator2.apply(this, arguments);
-  }
-  function _new_in_creator2() {
-    _new_in_creator2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee33(template_name) {
-      var data, new_name, result_dict, _t17;
       return _regenerator().w(function (_context33) {
         while (1) switch (_context33.n) {
           case 0:
             _context33.p = 0;
             _context33.n = 1;
+            return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "unload_all_tiles_task", {});
+          case 1:
+            statusFuncs.statusMessage("Unloaded all tiles");
+            _context33.n = 3;
+            break;
+          case 2:
+            _context33.p = 2;
+            _t16 = _context33.v;
+            errorDrawerFuncs.addFromError("Error unloading tiles", _t16);
+          case 3:
+            return _context33.a(2);
+        }
+      }, _callee33, null, [[0, 2]]);
+    }));
+    return _unload_all_tiles2.apply(this, arguments);
+  }
+  function _new_in_creator(_x16) {
+    return _new_in_creator2.apply(this, arguments);
+  }
+  function _new_in_creator2() {
+    _new_in_creator2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee34(template_name) {
+      var data, new_name, result_dict, _t17;
+      return _regenerator().w(function (_context34) {
+        while (1) switch (_context34.n) {
+          case 0:
+            _context34.p = 0;
+            _context34.n = 1;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_tile_names_task", {});
           case 1:
-            data = _context33.v;
-            _context33.n = 2;
+            data = _context34.v;
+            _context34.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "New Tile",
               field_title: "New Tile Name",
@@ -195439,33 +195506,33 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context33.v;
+            new_name = _context34.v;
             result_dict = {
               "template_name": template_name,
               "new_tile_name": new_name,
               "last_saved": "creator"
             };
-            _context33.n = 3;
+            _context34.n = 3;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_tile_from_repository_template", result_dict);
           case 3:
-            _context33.n = 4;
+            _context34.n = 4;
             return _view_resource({
               name: String(new_name),
               res_type: "tile"
             });
           case 4:
-            _context33.n = 6;
+            _context34.n = 6;
             break;
           case 5:
-            _context33.p = 5;
-            _t17 = _context33.v;
+            _context34.p = 5;
+            _t17 = _context34.v;
             if (_t17 != "canceled") {
               errorDrawerFuncs.addFromError("Error creating tile module", _t17);
             }
           case 6:
-            return _context33.a(2);
+            return _context34.a(2);
         }
-      }, _callee33, null, [[0, 5]]);
+      }, _callee34, null, [[0, 5]]);
     }));
     return _new_in_creator2.apply(this, arguments);
   }
@@ -195473,17 +195540,17 @@ function LibraryPane(props) {
     return _new_metabook2.apply(this, arguments);
   }
   function _new_metabook2() {
-    _new_metabook2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee34() {
+    _new_metabook2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee35() {
       var data, new_name, result_dict, new_metabook_data, _t18;
-      return _regenerator().w(function (_context34) {
-        while (1) switch (_context34.n) {
+      return _regenerator().w(function (_context35) {
+        while (1) switch (_context35.n) {
           case 0:
-            _context34.p = 0;
-            _context34.n = 1;
+            _context35.p = 0;
+            _context35.n = 1;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_metabook_names_task", {});
           case 1:
-            data = _context34.v;
-            _context34.n = 2;
+            data = _context35.v;
+            _context35.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "New Metabook Resource",
               field_title: "New Metabook Name",
@@ -195493,45 +195560,45 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context34.v;
+            new_name = _context35.v;
             result_dict = {
               "metabook_name": new_name
             };
-            _context34.n = 3;
+            _context35.n = 3;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_empty_metabook", result_dict);
           case 3:
-            new_metabook_data = _context34.v;
+            new_metabook_data = _context35.v;
             props.setCurrentMetabook(new_metabook_data._id);
-            _context34.n = 5;
+            _context35.n = 5;
             break;
           case 4:
-            _context34.p = 4;
-            _t18 = _context34.v;
+            _context35.p = 4;
+            _t18 = _context35.v;
             if (_t18 != "canceled") {
               errorDrawerFuncs.addFromError("Error creating metabook resource", _t18);
             }
           case 5:
-            return _context34.a(2);
+            return _context35.a(2);
         }
-      }, _callee34, null, [[0, 4]]);
+      }, _callee35, null, [[0, 4]]);
     }));
     return _new_metabook2.apply(this, arguments);
   }
-  function _new_list(_x14) {
+  function _new_list(_x17) {
     return _new_list2.apply(this, arguments);
   }
   function _new_list2() {
-    _new_list2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee35(template_name) {
+    _new_list2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee36(template_name) {
       var data, new_name, result_dict, _t19;
-      return _regenerator().w(function (_context35) {
-        while (1) switch (_context35.n) {
+      return _regenerator().w(function (_context36) {
+        while (1) switch (_context36.n) {
           case 0:
-            _context35.p = 0;
-            _context35.n = 1;
+            _context36.p = 0;
+            _context36.n = 1;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_list_names_task", {});
           case 1:
-            data = _context35.v;
-            _context35.n = 2;
+            data = _context36.v;
+            _context36.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "New List Resource",
               field_title: "New List Name",
@@ -195541,32 +195608,32 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context35.v;
+            new_name = _context36.v;
             result_dict = {
               "template_name": template_name,
               "new_list_name": new_name
             };
-            _context35.n = 3;
+            _context36.n = 3;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_list_from_repository_template", result_dict);
           case 3:
-            _context35.n = 4;
+            _context36.n = 4;
             return _view_resource({
               name: String(new_name),
               res_type: "list"
             }, "/view_list/");
           case 4:
-            _context35.n = 6;
+            _context36.n = 6;
             break;
           case 5:
-            _context35.p = 5;
-            _t19 = _context35.v;
+            _context36.p = 5;
+            _t19 = _context36.v;
             if (_t19 != "canceled") {
               errorDrawerFuncs.addFromError("Error creating list resource", _t19);
             }
           case 6:
-            return _context35.a(2);
+            return _context36.a(2);
         }
-      }, _callee35, null, [[0, 5]]);
+      }, _callee36, null, [[0, 5]]);
     }));
     return _new_list2.apply(this, arguments);
   }
@@ -195596,21 +195663,21 @@ function LibraryPane(props) {
       handleCancel: null
     });
   }
-  function _new_code(_x15) {
+  function _new_code(_x18) {
     return _new_code2.apply(this, arguments);
   }
   function _new_code2() {
-    _new_code2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee36(template_name) {
+    _new_code2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee37(template_name) {
       var data, new_name, result_dict, _t20;
-      return _regenerator().w(function (_context36) {
-        while (1) switch (_context36.n) {
+      return _regenerator().w(function (_context37) {
+        while (1) switch (_context37.n) {
           case 0:
-            _context36.p = 0;
-            _context36.n = 1;
+            _context37.p = 0;
+            _context37.n = 1;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "get_code_names_task", {});
           case 1:
-            data = _context36.v;
-            _context36.n = 2;
+            data = _context37.v;
+            _context37.n = 2;
             return dialogFuncs.showModalPromise("ModalDialog", {
               title: "New code Resource",
               field_title: "New Code Resource Name",
@@ -195620,32 +195687,32 @@ function LibraryPane(props) {
               handleClose: dialogFuncs.hideModal
             });
           case 2:
-            new_name = _context36.v;
+            new_name = _context37.v;
             result_dict = {
               "template_name": template_name,
               "new_code_name": new_name
             };
-            _context36.n = 3;
+            _context37.n = 3;
             return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "create_code_from_repository_template", result_dict);
           case 3:
-            _context36.n = 4;
+            _context37.n = 4;
             return _view_resource({
               name: String(new_name),
               res_type: "code"
             }, "/view_code/");
           case 4:
-            _context36.n = 6;
+            _context37.n = 6;
             break;
           case 5:
-            _context36.p = 5;
-            _t20 = _context36.v;
+            _context37.p = 5;
+            _t20 = _context37.v;
             if (_t20 != "canceled") {
               errorDrawerFuncs.addFromError("Error creating code resource", _t20);
             }
           case 6:
-            return _context36.a(2);
+            return _context37.a(2);
         }
-      }, _callee36, null, [[0, 5]]);
+      }, _callee37, null, [[0, 5]]);
     }));
     return _new_code2.apply(this, arguments);
   }
@@ -195720,6 +195787,8 @@ function LibraryPane(props) {
     update_search_state: _update_search_state,
     show_filter_bar: pStateRef.current.show_filter_bar,
     updateTagState: _update_search_state,
+    doTagDelete: props.is_repository ? undefined : _doTagDelete,
+    doTagRename: props.is_repository ? undefined : _doTagRename,
     sortColumn: _set_sort_state,
     onSelection: _onTableSelection,
     keyHandler: null,
@@ -196031,6 +196100,10 @@ function LibraryTablePane(props) {
   if (filteredByResources()) {
     pane_class += " filtered-by-resources";
   }
+  var types = props.pStateRef.current.search_state.filterType;
+  var tagScope = types.length && types.length < _library_pane__WEBPACK_IMPORTED_MODULE_5__.res_types.length ? "all " + types.map(function (type) {
+    return type === "code" ? "code resources" : type + "s";
+  }).join(", ") : "all resource types";
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("div", {
     className: "d-flex flex-row resource-viewer-left-pane-holder top-padded",
     style: {
@@ -196054,6 +196127,7 @@ function LibraryTablePane(props) {
     }
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_tag_buttons_react__WEBPACK_IMPORTED_MODULE_3__.TagButtonList, {
     tag_list: props.pStateRef.current.tag_list,
+    tagScope: tagScope,
     tagRoot: props.pStateRef.current.search_state.tagRoot,
     expanded_tags: props.pStateRef.current.search_state.expanded_tags,
     active_tag: props.pStateRef.current.search_state.active_tag,
@@ -199200,6 +199274,7 @@ function ModalDialog(props) {
     return props.existing_names.indexOf(name) > -1;
   }
   function _submitHandler(event) {
+    event.preventDefault();
     var msg;
     if (current_value_ref.current == "") {
       msg = "An empty name is not allowed here.";
@@ -199208,6 +199283,12 @@ function ModalDialog(props) {
       msg = "That name already exists";
       set_warning_text(msg);
     } else {
+      var _props$validateName, _props;
+      var warning = (_props$validateName = (_props = props).validateName) === null || _props$validateName === void 0 ? void 0 : _props$validateName.call(_props, current_value_ref.current);
+      if (warning) {
+        set_warning_text(warning);
+        return;
+      }
       if (props.checkboxes != null && props.checkboxes.length != 0) {
         props.handleSubmit([current_value_ref.current, checkbox_states]);
       } else {
@@ -199910,7 +199991,8 @@ function EndSessionDialog(props) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   PoolBreadcrumbs: () => (/* binding */ PoolBreadcrumbs),
-/* harmony export */   PoolBrowser: () => (/* binding */ PoolBrowser)
+/* harmony export */   PoolBrowser: () => (/* binding */ PoolBrowser),
+/* harmony export */   getPoolRoot: () => (/* binding */ getPoolRoot)
 /* harmony export */ });
 /* harmony import */ var _tactic_css_pool_scss__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../tactic_css/pool.scss */ "./static/tactic_css/pool.scss");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
@@ -200155,6 +200237,7 @@ function PoolBrowser(props) {
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(_pool_context_menu__WEBPACK_IMPORTED_MODULE_5__.PoolMenubar, _extends({
     selected_resource: selected_resource_ref.current,
     value: valueRef.current,
+    currentRootPath: currentRootPathRef.current,
     selectedNode: selectedNodeRef.current,
     connection_status: null,
     multi_select: selectedNodes.length > 1,
@@ -200492,6 +200575,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
 
 
 
+var poolDragType = "application/x-tactic-pool-paths";
 function withPoolMenuFuncs(WrappedComponent) {
   function WithPoolMenuComponent(props) {
     var dialogFuncs = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(_modal_react__WEBPACK_IMPORTED_MODULE_5__.DialogContext);
@@ -200551,7 +200635,7 @@ function withPoolMenuFuncs(WrappedComponent) {
             case 4:
               if (statusFuncs) {
                 statusFuncs.stopSpinner();
-                statusFuncs.statusMessage(successMessage);
+                statusFuncs.statusMessage(typeof successMessage === "function" ? successMessage(result) : successMessage);
               }
               return _context.a(2, result);
             case 5:
@@ -200852,50 +200936,68 @@ function withPoolMenuFuncs(WrappedComponent) {
       }));
       return _openInNotebook.apply(this, arguments);
     }
-    function MoveResource(_x7, _x8) {
-      return _MoveResource.apply(this, arguments);
+    function moveLabel(paths) {
+      return paths.length === 1 ? (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(paths[0]) : "".concat(paths.length, " items");
     }
-    function _MoveResource() {
-      _MoveResource = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(src, dst) {
-        var the_data, newPath, _t6;
+    function moveResources(_x7, _x8) {
+      return _moveResources.apply(this, arguments);
+    }
+    function _moveResources() {
+      _moveResources = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7(sources, dst) {
+        var _moved;
+        var moved, result, src, newPath, _t6;
         return _regenerator().w(function (_context7) {
           while (1) switch (_context7.n) {
             case 0:
-              if (!(src == dst)) {
+              if (!(!sources.length || !dst)) {
                 _context7.n = 1;
                 break;
               }
               return _context7.a(2);
             case 1:
               _context7.p = 1;
-              the_data = {
-                dst: dst,
-                src: src
-              };
               _context7.n = 2;
-              return runPoolOperation("Moving ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src), " \u2026"), "Moved ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src)), function () {
-                return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "move_pool_resource_task", the_data);
+              return runPoolOperation("Moving ".concat(moveLabel(sources), " \u2026"), function (result) {
+                return "Moved ".concat(moveLabel(result.moved), " to ").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(dst));
+              }, function () {
+                return (0,_communication_react__WEBPACK_IMPORTED_MODULE_3__.postPromise)("host", "move_pool_resources_task", {
+                  sources: sources,
+                  dst: dst
+                });
               });
             case 2:
-              newPath = "".concat(dst.replace(/\/$/, ""), "/").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src));
-              if (props.currentRootPath && pathWithin(props.currentRootPath, src) && props.setRoot) {
-                props.setRoot({
-                  fullpath: newPath + props.currentRootPath.slice(src.length)
-                });
-              }
-              if (props.handleSelectionChange) props.handleSelectionChange([]);
+              result = _context7.v;
+              moved = result.moved;
               _context7.n = 4;
               break;
             case 3:
               _context7.p = 3;
               _t6 = _context7.v;
-              errorDrawerFuncs.addFromError("Error moving resource", _t6);
+              errorDrawerFuncs.addFromError("Error moving ".concat(moveLabel(sources)), _t6);
+              moved = _t6.moved;
             case 4:
+              if ((_moved = moved) !== null && _moved !== void 0 && _moved.length) {
+                _context7.n = 5;
+                break;
+              }
+              return _context7.a(2);
+            case 5:
+              src = moved.find(function (path) {
+                return props.currentRootPath && pathWithin(props.currentRootPath, path);
+              });
+              if (src && props.setRoot) {
+                newPath = "".concat(dst.replace(/\/$/, ""), "/").concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src));
+                props.setRoot({
+                  fullpath: newPath + props.currentRootPath.slice(src.length)
+                });
+              }
+              if (props.handleSelectionChange) props.handleSelectionChange([]);
+            case 6:
               return _context7.a(2);
           }
         }, _callee7, null, [[1, 3]]);
       }));
-      return _MoveResource.apply(this, arguments);
+      return _moveResources.apply(this, arguments);
     }
     function _move_resource() {
       return _move_resource2.apply(this, arguments);
@@ -200903,9 +201005,9 @@ function withPoolMenuFuncs(WrappedComponent) {
     function _move_resource2() {
       _move_resource2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
         var node,
-          sNode,
-          src,
-          initial_address,
+          targets,
+          sources,
+          initialDirectory,
           dst,
           _args8 = arguments,
           _t7;
@@ -200913,46 +201015,44 @@ function withPoolMenuFuncs(WrappedComponent) {
           while (1) switch (_context8.n) {
             case 0:
               node = _args8.length > 0 && _args8[0] !== undefined ? _args8[0] : null;
-              if (!(!props.value && !node)) {
+              targets = selectedTargets(node);
+              if (targets.length) {
                 _context8.n = 1;
                 break;
               }
               return _context8.a(2);
             case 1:
-              _context8.p = 1;
-              sNode = node && "isDirectory" in node ? node : props.selectedNode;
-              src = sNode.fullpath;
-              if (sNode.isDirectory) {
-                initial_address = sNode.fullpath;
-              } else {
-                initial_address = (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getFileParentPath)(sNode.fullpath);
-              }
-              _context8.n = 2;
+              sources = targets.map(function (item) {
+                return item.fullpath;
+              });
+              initialDirectory = targets[0].isDirectory ? sources[0] : (0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getFileParentPath)(sources[0]);
+              _context8.p = 2;
+              _context8.n = 3;
               return dialogFuncs.showModalPromise("SelectAddressDialog", {
-                title: "Select a destination for ".concat((0,_pool_tree__WEBPACK_IMPORTED_MODULE_2__.getBasename)(src)),
+                title: "Select a destination for ".concat(moveLabel(sources)),
                 selectType: "folder",
-                initial_address: initial_address,
+                initial_address: sources.length > 1 && props.currentRootPath ? props.currentRootPath : initialDirectory,
                 initial_name: "",
                 showName: false,
                 handleClose: dialogFuncs.hideModal
               });
-            case 2:
-              dst = _context8.v;
-              _context8.n = 3;
-              return MoveResource(src, dst);
             case 3:
-              _context8.n = 5;
-              break;
+              dst = _context8.v;
+              _context8.n = 4;
+              return moveResources(sources, dst);
             case 4:
-              _context8.p = 4;
+              _context8.n = 6;
+              break;
+            case 5:
+              _context8.p = 5;
               _t7 = _context8.v;
               if (_t7 != "canceled") {
                 errorDrawerFuncs.addFromError("Error moving resource", _t7);
               }
-            case 5:
+            case 6:
               return _context8.a(2);
           }
-        }, _callee8, null, [[1, 4]]);
+        }, _callee8, null, [[2, 5]]);
       }));
       return _move_resource2.apply(this, arguments);
     }
@@ -201440,12 +201540,19 @@ function withPoolMenuFuncs(WrappedComponent) {
       }));
       return _add_to_pool2.apply(this, arguments);
     }
+    function handleDragStart(e, node) {
+      var sources = selectedTargets(node).map(function (item) {
+        return item.fullpath;
+      });
+      e.stopPropagation();
+      e.dataTransfer.setData(poolDragType, JSON.stringify(sources));
+    }
     function handleDrop(_x10, _x11) {
       return _handleDrop.apply(this, arguments);
     }
     function _handleDrop() {
       _handleDrop = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(e, dst) {
-        var files, src;
+        var files, paths;
         return _regenerator().w(function (_context14) {
           while (1) switch (_context14.n) {
             case 0:
@@ -201478,13 +201585,13 @@ function withPoolMenuFuncs(WrappedComponent) {
               _context14.n = 2;
               break;
             case 1:
-              src = e.dataTransfer.getData("fullpath");
-              if (!src) {
+              paths = e.dataTransfer.getData(poolDragType);
+              if (!paths) {
                 _context14.n = 2;
                 break;
               }
               _context14.n = 2;
-              return MoveResource(src, dst);
+              return moveResources(JSON.parse(paths), dst);
             case 2:
               return _context14.a(2);
           }
@@ -201499,7 +201606,7 @@ function withPoolMenuFuncs(WrappedComponent) {
       sendNewCell: sendNewCell,
       openInNotebook: openInNotebook,
       _move_resource: _move_resource,
-      moveResource: MoveResource,
+      handleDragStart: handleDragStart,
       _duplicate_file: _duplicate_file,
       _add_directory: _add_directory,
       _delete_func: _delete_func,
@@ -201606,7 +201713,6 @@ function PoolTreeWithContextMenu(props) {
       text: "Rename Resource"
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_10__.MenuItem, {
       icon: "inheritance",
-      disabled: isMultiSelection,
       onClick: /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
         return _regenerator().w(function (_context20) {
           while (1) switch (_context20.n) {
@@ -201618,7 +201724,7 @@ function PoolTreeWithContextMenu(props) {
           }
         }, _callee19);
       })),
-      text: "Move Resource"
+      text: isMultiSelection ? "Move ".concat(selectionCount, " Selected Items") : "Move Resource"
     }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_10__.MenuItem, {
       icon: "duplicate",
       disabled: isMultiSelection,
@@ -201728,12 +201834,19 @@ function PoolMenubar(props) {
         Inspect: [{
           name_text: "Copy ".concat(props.list_of_selected.length, " Paths"),
           icon_name: "clipboard",
-          click_handler: noArg(props._copy_func)
+          click_handler: noArg(props._copy_func),
+          multi_select: true
         }],
         Edit: [{
+          name_text: "Move ".concat(props.list_of_selected.length, " Selected Items"),
+          icon_name: "inheritance",
+          click_handler: noArg(props._move_resource),
+          multi_select: true
+        }, {
           name_text: "Delete ".concat(props.list_of_selected.length, " Selected Items"),
           icon_name: "trash",
-          click_handler: noArg(props._delete_func)
+          click_handler: noArg(props._delete_func),
+          multi_select: true
         }]
       };
     }
@@ -203431,6 +203544,7 @@ function PoolTree(props) {
     sortDirection: sortDirection,
     showSecondaryLabel: props.showSecondaryLabel,
     handleDrop: props.handleDrop,
+    handleDragStart: props.handleDragStart,
     onNodeContextMenu: props.renderContextMenu ? displayContextMenu : null,
     onNodeClick: handleNodeClick,
     onNodeCollapse: handleNodeCollapse,
@@ -203474,9 +203588,10 @@ function PoolAddressSelector(props) {
   (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(function () {
     window.addEventListener("resize", resizePopover);
     setRefAcquired(false);
-    if (!props.value || props.value.includes(settingsContext.settings.workingDirectory)) {
-      setCurrentRootPath(settingsContext.settings.workingDirectory);
-    }
+    var workingDirectory = settingsContext.settings.workingDirectory;
+    // The pool browser can navigate above or outside the working directory.
+    var insideWorkingDirectory = workingDirectory && (!props.value || isSameOrDescendantPath(props.value, workingDirectory));
+    setCurrentRootPath(insideWorkingDirectory ? workingDirectory : (0,_pool_browser__WEBPACK_IMPORTED_MODULE_9__.getPoolRoot)(props.value));
     return function () {
       window.removeEventListener("resize", resizePopover);
     };
@@ -203692,6 +203807,9 @@ function CustomTree(props) {
       if (node.isDirectory && props.handleDrop) {
         return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(FileDropWrapper, {
           handleDrop: props.handleDrop,
+          onDragStart: function onDragStart(e) {
+            return props.handleDragStart(e, node);
+          },
           suppress: false,
           key: node.fullpath,
           fullpath: node.fullpath
@@ -203701,9 +203819,8 @@ function CustomTree(props) {
           key: node.fullpath,
           draggable: true,
           onDragStart: function onDragStart(e) {
-            e.dataTransfer.setData("fullpath", node.fullpath);
-          },
-          onDragEnd: function onDragEnd() {}
+            return props.handleDragStart(e, node);
+          }
         }, tnode);
       } else {
         return tnode;
@@ -203790,6 +203907,8 @@ function FileDropWrapper(props) {
   };
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("div", {
     className: "drop-zone ".concat(isDragging ? 'drag-over' : ''),
+    draggable: true,
+    onDragStart: props.onDragStart,
     onDragEnter: isSuppressed() ? null : handleDragEnter,
     onDragOver: isSuppressed() ? null : handleDragOver,
     onDragLeave: isSuppressed() ? null : handleDragLeave,
@@ -206920,13 +207039,6 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
 
 
 
-function has_slash(tag_text) {
-  return tag_text.search("/") != -1;
-}
-function get_immediate_tag_parent(the_tag) {
-  var re = /\/\w*$/;
-  return the_tag.replace(re, "");
-}
 function get_all_parent_tags(tag_list) {
   var ptags = [];
   if (tag_list != undefined) {
@@ -206950,7 +207062,7 @@ function get_parent_tags(the_tag) {
   if (the_tag.search("/") == -1) {
     return [];
   } else {
-    var parent_tag = get_immediate_tag_parent(the_tag);
+    var parent_tag = the_tag.slice(0, the_tag.lastIndexOf("/"));
     var ptags = get_parent_tags(parent_tag);
     ptags.push(parent_tag);
     return ptags;
@@ -206960,7 +207072,7 @@ function tag_to_list(the_tag) {
   return the_tag.split("/");
 }
 function TagMenu(props) {
-  var disabled = props.tagstring == "all";
+  var disabled = props.tagstring === "all" || props.tagstring === "unfocus";
   return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_5__.Menu, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_6__.MenuItem, {
     icon: "target",
     disabled: disabled,
@@ -206979,7 +207091,7 @@ function TagMenu(props) {
     text: "Show All Tags"
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_6__.MenuItem, {
     icon: "edit",
-    disabled: disabled,
+    disabled: disabled || !props.canRename,
     onClick: function onClick() {
       props.rename_tag(props.tagstring);
       props.setShowContextMenu(false);
@@ -206987,7 +207099,7 @@ function TagMenu(props) {
     text: "Rename"
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_6__.MenuItem, {
     icon: "trash",
-    disabled: disabled,
+    disabled: disabled || !props.canDelete,
     onClick: function onClick() {
       props.delete_tag(props.tagstring);
       props.setShowContextMenu(false);
@@ -207021,28 +207133,6 @@ function TagButtonList(props) {
   function _update_search_state(new_state) {
     setSearchString(new_state.search_string);
   }
-  function _renameTagPrep(old_tag, new_tag_base) {
-    var old_tag_list = tag_to_list(old_tag);
-    var ot_length = old_tag_list.length;
-    var tag_changes = [];
-    var _iterator2 = _createForOfIteratorHelper(props.tag_list),
-      _step2;
-    try {
-      for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
-        var atag = _step2.value;
-        var atag_list = tag_to_list(atag);
-        if ((0,_utilities_react__WEBPACK_IMPORTED_MODULE_1__.arraysMatch)(atag_list.slice(0, ot_length), old_tag_list)) {
-          atag_list[ot_length - 1] = new_tag_base;
-          tag_changes.push([atag, atag_list.join("/")]);
-        }
-      }
-    } catch (err) {
-      _iterator2.e(err);
-    } finally {
-      _iterator2.f();
-    }
-    props.doTagRename(tag_changes);
-  }
   function _newNode(name, prelist) {
     var full_list = _toConsumableArray(prelist);
     full_list.push(name);
@@ -207063,19 +207153,19 @@ function TagButtonList(props) {
     };
   }
   function _nodeChild(node, child_name) {
-    var _iterator3 = _createForOfIteratorHelper(node.childNodes),
-      _step3;
+    var _iterator2 = _createForOfIteratorHelper(node.childNodes),
+      _step2;
     try {
-      for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
-        var c = _step3.value;
+      for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+        var c = _step2.value;
         if (c.label == child_name) {
           return c;
         }
       }
     } catch (err) {
-      _iterator3.e(err);
+      _iterator2.e(err);
     } finally {
-      _iterator3.f();
+      _iterator2.f();
     }
     return null;
   }
@@ -207148,45 +207238,37 @@ function TagButtonList(props) {
     var tree = {
       childNodes: cnodes
     };
-    var _iterator4 = _createForOfIteratorHelper(tag_list),
-      _step4;
+    var _iterator3 = _createForOfIteratorHelper(tag_list),
+      _step3;
     try {
-      for (_iterator4.s(); !(_step4 = _iterator4.n()).done;) {
-        var tag = _step4.value;
+      for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+        var tag = _step3.value;
         var _tlist = tag_to_list(tag);
         _digNode(tree, _tlist, [], true);
       }
     } catch (err) {
-      _iterator4.e(err);
+      _iterator3.e(err);
     } finally {
-      _iterator4.f();
+      _iterator3.f();
     }
     return tree.childNodes;
   }
-  function get_tag_base(tagstring) {
-    if (!has_slash(tagstring)) {
-      return tagstring;
-    } else {
-      var re = /\/\w*$/;
-      return re.exec(tagstring)[0].slice(1);
-    }
-  }
   function _rename_tag(tagstring) {
-    var self = this;
-    var tag_base = get_tag_base(tagstring);
+    var baseIndex = tagstring.lastIndexOf("/") + 1;
+    var prefix = tagstring.slice(0, baseIndex);
     dialogFuncs.showModal("ModalDialog", {
-      title: "Rename tag \"".concat(tag_base),
-      field_title: "New name for this tag",
-      handleSubmit: RenameTag,
-      default_value: tag_base,
-      existing_names: [],
-      checkboxes: [],
-      handleCancel: null,
+      title: "Rename tag \"".concat(tagstring, "\""),
+      field_title: "New name for this tag in ".concat(props.tagScope),
+      handleSubmit: function handleSubmit(name) {
+        return props.doTagRename(tagstring, prefix + name);
+      },
+      default_value: tagstring.slice(baseIndex),
+      validateName: function validateName(name) {
+        if (/\s|\//.test(name)) return "Tag names cannot contain spaces or slashes.";
+        if (!prefix && ["all", "unfocus"].includes(name)) return "This name is reserved by the tag tree.";
+      },
       handleClose: dialogFuncs.hideModal
     });
-    function RenameTag(new_tag_base) {
-      _renameTagPrep(tagstring, new_tag_base);
-    }
   }
   function setTagRoot(tagstring) {
     props.updateTagState({
@@ -207194,8 +207276,7 @@ function TagButtonList(props) {
     });
   }
   function _delete_tag(tagstring) {
-    var confirm_text = "Are you sure that you want to delete the tag \"".concat(tagstring, "\" for this resource type?");
-    var self = this;
+    var confirm_text = "Remove the tag \"".concat(tagstring, "\" from ").concat(props.tagScope, "? Nested tags will be kept.");
     dialogFuncs.showModal("ConfirmDialog", {
       title: "Delete tag \"".concat(tagstring, "\""),
       text_body: confirm_text,
@@ -207227,7 +207308,7 @@ function TagButtonList(props) {
   tag_list = (0,_utilities_react__WEBPACK_IMPORTED_MODULE_1__.remove_duplicates)(tag_list);
   if (props.tagRoot != "all") {
     tag_list = tag_list.filter(function (x) {
-      return x.startsWith(props.tagRoot);
+      return x === props.tagRoot || x.startsWith(props.tagRoot + "/");
     });
   }
   tag_list = tag_list.filter(filterItem);
@@ -207235,6 +207316,8 @@ function TagButtonList(props) {
   var tree = _buildTree(tag_list);
   var tmenu = /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(TagMenu, {
     tagstring: contextMenuTagString,
+    canRename: !!props.doTagRename,
+    canDelete: !!props.doTagDelete && tlist.includes(contextMenuTagString),
     setShowContextMenu: setShowContextMenu,
     delete_tag: _delete_tag,
     setTagRoot: setTagRoot,
@@ -208870,18 +208953,19 @@ function CollapseWidget(props) {
     display: props.widgetData.direction === "horizontal" ? "inline-flex" : "flex",
     flexDirection: props.widgetData.direction === "horizontal" ? "row" : "column"
   };
-  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, _defineProperty(_defineProperty({
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_7__.Button, {
     onClick: _handleClick,
     text: props.widgetData.label,
-    size: "medium",
     fill: false,
     variant: props.widgetData.variant,
-    intent: props.widgetData.intent
-  }, "size", props.widgetData.size), "style", {
-    width: "fit-content",
-    marginBottom: but_bottom_margin,
-    marginTop: 10
-  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
+    intent: props.widgetData.intent,
+    size: props.widgetData.size,
+    style: {
+      width: "fit-content",
+      marginBottom: but_bottom_margin,
+      marginTop: 10
+    }
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_blueprintjs_core__WEBPACK_IMPORTED_MODULE_8__.Collapse, {
     isOpen: isOpen,
     className: (_props$widgetData = props.widgetData) === null || _props$widgetData === void 0 ? void 0 : _props$widgetData.className,
     key: props.widgetId

@@ -182,12 +182,20 @@ class PoolBackendECS(PoolBackend):
         boto_s3.rename(old_path, new_path)
         return
 
+    @staticmethod
+    def pool_root(user_obj):
+        return f"s3://{BUCKET}/users/{user_obj.username}"
+
+    @staticmethod
+    def is_directory(path, user_obj):
+        return boto_s3.isdir(path)
+
+    @staticmethod
+    def resource_exists(path, user_obj):
+        return boto_s3.lexists(path)
+
     def move_resource(self, src, dst, hw, user_obj):
-        if not boto_s3.lexists(src):
-            raise FileNotFoundError(f"Source {src} does not exist.")
         dst_path = os.path.join(dst, os.path.basename(src))
-        if boto_s3.lexists(dst_path):
-            raise FileExistsError(f"Destination {dst_path} already exists.")
         boto_s3.rename(src, dst_path)
         return
 
@@ -210,10 +218,8 @@ class PoolBackendECS(PoolBackend):
                 })
             return result
 
-    @staticmethod
-    def is_pool_root(src, hw, user_obj):
-        user_pool_dir = f"s3://{BUCKET}/users/{user_obj.username}"
-        return src.rstrip("/") == user_pool_dir.rstrip("/")
+    def is_pool_root(self, src, hw, user_obj):
+        return src.rstrip("/") == self.pool_root(user_obj)
 
     def download_resource(self, src, hw, user_obj):
         if not boto_s3.lexists(src):

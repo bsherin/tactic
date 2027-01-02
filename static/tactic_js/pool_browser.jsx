@@ -17,7 +17,7 @@ import {ICON_BAR_WIDTH} from "./sizing_tools";
 
 import {SettingsContext} from "./settings";
 
-export {PoolBrowser, PoolBreadcrumbs}
+export {PoolBrowser, PoolBreadcrumbs, getPoolRoot}
 
 function PoolBrowser(props) {
     const [, set_selected_resource, selected_resource_ref] = useStateAndRef({
@@ -184,6 +184,7 @@ function PoolBrowser(props) {
         <div style={outer_style}>
             <PoolMenubar selected_resource={selected_resource_ref.current}
                          value={valueRef.current}
+                         currentRootPath={currentRootPathRef.current}
                          selectedNode={selectedNodeRef.current}
                          connection_status={null}
                          multi_select={selectedNodes.length > 1}

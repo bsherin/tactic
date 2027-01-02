@@ -168,6 +168,16 @@ class PoolBackend(ExceptionMixin):
             raise FileExistsError
         os.rename(true_old_path, true_new_path)
 
+    @staticmethod
+    def pool_root(user_obj):
+        return "/mydisk"
+
+    def is_directory(self, path, user_obj):
+        return os.path.isdir(self.worker.user_to_true(path, user_obj))
+
+    def resource_exists(self, path, user_obj):
+        return os.path.lexists(self.worker.user_to_true(path, user_obj))
+
     def move_resource(self, src, dst, hw, user_obj):
         true_dst = hw.user_to_true(dst, user_obj)
         true_src = hw.user_to_true(src, user_obj)
